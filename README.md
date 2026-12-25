@@ -69,7 +69,7 @@ The workflow `.github/workflows/pages.yml` builds the site and deploys it to Git
 
 - a push to `main`;
 - a manual run (`workflow_dispatch`);
-- a `repository_dispatch` with the event type `ecosystem-updated`, which a feed update can send;
+- a `repository_dispatch` with the event type `ecosystem-updated` (a feed update) or `syzygy-release` (a release workflow);
 - a daily schedule, so the site picks up any feed change within a day.
 
 Each run reads the live feed, the architecture doc and the example manifests, so the site always reflects the published state of the Hub and the examples.

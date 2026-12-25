@@ -5,7 +5,7 @@ on:
     branches: [main]
   workflow_dispatch:
   repository_dispatch:
-    types: [ecosystem-updated]
+    types: [ecosystem-updated, syzygy-release]
   schedule:
     - cron: '17 6 * * *'
 
