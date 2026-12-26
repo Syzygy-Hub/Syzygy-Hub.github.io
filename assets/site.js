@@ -2,7 +2,7 @@
 // Loaded at the top of <body> without defer, so the first block can mark the page before it
 // paints; everything that touches the DOM waits for DOMContentLoaded.
 //
-// 1. Home intro: plays once per browser session, on the home page only, when motion is allowed.
+// 1. Home intro: plays on the first visit and on every refresh, on the home page only, when motion is allowed.
 //    Click, tap or Esc skips it. Only transform, opacity and filter are animated.
 // 2. Home scenes: scrolling moves the rings in align.js between sections. The canvas stops while
 //    it is covered or the tab is hidden. Under prefers-reduced-motion the intro is skipped, the
@@ -16,7 +16,11 @@
   var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var INTRO_KEY = 'syzygy-intro-played';
 
+  // The intro plays on the first visit and on every refresh, but not when someone comes back to
+  // the home page through a link on the site.
   function introAlreadyPlayed() {
+    var nav = window.performance && performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    if (nav && nav.type === 'reload') return false;
     try { return window.sessionStorage.getItem(INTRO_KEY) === '1'; } catch (e) { return true; }
   }
   function markIntroPlayed() {
@@ -26,10 +30,14 @@
   var isHome = document.body && document.body.getAttribute('data-page') === 'Home';
   var canAnimate = typeof Element !== 'undefined' && typeof Element.prototype.animate === 'function';
   var playIntro = isHome && !reduce && canAnimate && !introAlreadyPlayed();
-  if (playIntro) root.classList.add('intro-pending');
+  if (playIntro) {
+    root.classList.add('intro-pending');
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; // start at the top
+    window.scrollTo(0, 0);
+  }
 
-  // Stage durations in milliseconds. Total: 200 + 1400 + 1200 + 1000 + 700 + 500 + 1200 + 1300 = 7500.
-  var T = { blank: 200, glow: 1400, sharpen: 1200, converge: 1000, slide: 700, tagIn: 500, hold: 1200, land: 1300 };
+  // Stage durations in milliseconds. Total: 200 + 1400 + 1200 + 1000 + 700 + 500 + 1200 + 2200 = 8400.
+  var T = { blank: 200, glow: 1400, sharpen: 1200, converge: 1000, slide: 700, tagIn: 500, hold: 1200, land: 2200 };
   var START = {};
   START.glow = T.blank;
   START.sharpen = START.glow + T.glow;
@@ -91,7 +99,8 @@
       window.removeEventListener('click', finish);
       window.removeEventListener('keydown', onKey);
       overlay.getAnimations({ subtree: true }).forEach(function (a) { a.cancel(); });
-      root.classList.remove('intro-pending'); // header shows at once; main and footer fade in
+      if (align) { align.settle(); align.start(); }
+      root.classList.remove('intro-pending', 'intro-landing');
       if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
       root.style.overflow = prevHtmlOverflow;
       document.body.style.overflow = prevBodyOverflow;
@@ -165,24 +174,24 @@
       { opacity: 1, transform: 'translateY(0)' },
     ], START.tagIn, T.tagIn);
 
-    // Stage 7: the rings grow into the hero. They land on the canvas rings, which have the same
-    // proportions, while the wordmark moves to the header and the overlay fades away.
+    // Stage 7: the canvas takes over. Its first frame is the same logo in the same place, so the
+    // swap cannot be seen; then the rings grow into the hero while they loosen into strands.
     timers.push(setTimeout(function () {
       if (finished) return;
-      var hero = align && align.heroRing();
-      anim(tag, [{ opacity: 1 }, { opacity: 0 }], 0, 200);
-      if (sky) sky.style.opacity = 1;
-      anim(bg, [{ opacity: 1 }, { opacity: 0 }], T.land * 0.35, T.land * 0.65);
       var from = logoWrap.getBoundingClientRect();
-      if (hero && from.width) {
-        var k = hero.r / (from.width * 0.19543); // ring radius as a share of the logo's width
-        var end = 'translate(' + (hero.x - from.left - from.width * k / 2) + 'px, ' + (hero.y - from.top - from.height * k / 2) + 'px) scale(' + k + ')';
-        anim(logoWrap, [{ transform: 'translate(0, 0) scale(1)', opacity: 1 }, { transform: end, opacity: 1, offset: 0.8 }, { transform: end, opacity: 0 }], 0, T.land);
-      } else anim(logoWrap, [{ opacity: 1 }, { opacity: 0 }], 0, T.land);
+      anim(tag, [{ opacity: 1 }, { opacity: 0 }], 0, 350);
+      if (align && from.width) {
+        align.land({ x: from.left + from.width / 2, y: from.top + from.height / 2, r: from.width * 0.19543 }, T.land);
+        align.start();
+        sky.style.transition = 'none'; sky.style.opacity = 1;
+        logoWrap.style.visibility = 'hidden'; bg.style.visibility = 'hidden';
+      } else { anim(logoWrap, [{ opacity: 1 }, { opacity: 0 }], 0, T.land); anim(bg, [{ opacity: 1 }, { opacity: 0 }], 0, T.land); }
       var wf = wordWrap.getBoundingClientRect();
       var wt = headerWord ? headerWord.getBoundingClientRect() : null;
-      if (wt && wf.width) anim(wordWrap, [{ transform: 'translate(0, 0) scale(1)' }, { transform: 'translate(' + (wt.left - wf.left) + 'px, ' + (wt.top - wf.top) + 'px) scale(' + wt.width / wf.width + ')' }], 0, T.land);
+      if (wt && wf.width) wordWrap.animate([{ transform: 'translate(0, 0) scale(1)' }, { transform: 'translate(' + (wt.left - wf.left) + 'px, ' + (wt.top - wf.top) + 'px) scale(' + wt.width / wf.width + ')' }], { duration: T.land * 0.8, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'both' });
       else anim(wordWrap, [{ opacity: 1 }, { opacity: 0 }], 0, T.land);
+      // The headline comes in while the rings are still settling.
+      timers.push(setTimeout(function () { root.classList.add('intro-landing'); done(); }, T.land * 0.62));
     }, START.land));
 
     timers.push(setTimeout(finish, TOTAL));
@@ -226,7 +235,7 @@
     if (align) {
       window.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') align.mouse(e.clientX / window.innerWidth * 2 - 1, 1 - e.clientY / window.innerHeight * 2); }, { passive: true });
       var covered = false;
-      var run = function () { if (document.hidden || covered) align.stop(); else align.start(); };
+      var run = function () { if (document.hidden || covered || root.classList.contains('intro-pending')) align.stop(); else align.start(); };
       document.addEventListener('visibilitychange', run);
       var proof = document.querySelector('.proof');
       if (proof && 'IntersectionObserver' in window) {

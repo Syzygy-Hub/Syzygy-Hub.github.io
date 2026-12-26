@@ -226,6 +226,8 @@ input::placeholder { color: var(--soft); opacity: 1; }
 .intro { display: none; }
 html.intro-pending .intro { display: block; position: fixed; inset: 0; z-index: 100; }
 html.intro-pending .site-header, html.intro-pending .site-footer, html.intro-pending main > :not(.intro) { opacity: 0; }
+html.intro-landing main > .hero, html.intro-landing .site-header { opacity: 1 !important; }
+html.intro-landing .brand span { opacity: 0; } /* the intro's own wordmark is still on its way */
 .site-header { transition: opacity .6s ease, color .4s; }
 .sky { transition: opacity .9s ease; }
 .intro-bg { position: absolute; inset: 0; background: var(--night); }

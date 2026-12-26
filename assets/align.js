@@ -7,7 +7,7 @@
     'precision highp float;',
     'uniform vec2 uRes;uniform float uT;uniform vec3 uA;uniform vec3 uA2;uniform vec3 uB;uniform vec3 uB2;',
     'uniform vec4 uR[3];uniform vec3 uC[3];', // x, y, radius, half thickness
-    'uniform vec2 uGlow;uniform float uEcl;uniform vec2 uStars;uniform float uEdge;', // x: current scene, y: the next one
+    'uniform vec2 uGlow;uniform float uEcl;uniform vec2 uStars;uniform float uEdge;uniform float uIn;', // x: current scene, y: the next one
     'float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}',
     'float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}',
     'float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*noise(p);p=p*2.03+7.1;a*=.5;}return v;}',
@@ -17,19 +17,21 @@
     ' float hx=p.x*m/uRes.x;float hy=(uEdge-.5)*uRes.y/m+.42*uEdge*(1.-uEdge)*(1.-4.*hx*hx);',
     ' float k=smoothstep(px,-px,p.y-hy);',
     ' float sh=smoothstep(-.7,.8,p.y+.35*p.x+.18*(fbm(p*1.4+uT*.03)-.5));vec3 bg=mix(uA,uB,k);',
-    ' vec3 col=mix(mix(uA,uA2,sh),mix(uB,uB2,sh),k);float glow=mix(uGlow.x,uGlow.y,k);float stars=mix(uStars.x,uStars.y,k);',
+    ' sh*=uIn;vec3 col=mix(mix(uA,uA2,sh),mix(uB,uB2,sh),k);float glow=mix(uGlow.x,uGlow.y,k);float stars=mix(uStars.x,uStars.y,k)*uIn;',
     // stars
     ' if(stars>.01){vec2 g=p*38.;vec2 id=floor(g);float h=hash(id);vec2 o=fract(g)-.5-(vec2(hash(id+3.),hash(id+9.))-.5)*.7;',
     '  float tw=.55+.45*sin(uT*(.6+h*1.7)+h*40.);col+=stars*step(.93,h)*tw*smoothstep(.07,.0,length(o))*vec3(.85,.86,1.);}',
     // glow behind the rings
     ' for(int i=0;i<3;i++){vec4 r=uR[i];float d=abs(length(p-r.xy)-r.z);',
-    '  col+=uC[i]*glow*(.030/(d+.055)*.42+.16*exp(-d*3.2));}',
+    '  col+=uC[i]*glow*uIn*uIn*(.030/(d+.055)*.42+.16*exp(-d*3.2));}',
     // the rings: each one is a sheaf of fine strands that spread and draw together as they go
     // round. They add light on dark scenes and lie like ink on bright ones.
-    ' float lit=smoothstep(0.,.2,glow);',
+    ' float lit=smoothstep(0.,.2,glow);float solid=1.-smoothstep(.10,.72,uIn);float woven=smoothstep(.04,.60,uIn);',
+    // uIn runs from 0 to 1 once, at the end of the intro: the logo's flat rings loosen into strands
     ' for(int i=0;i<3;i++){vec4 r=uR[i];vec2 q=p-r.xy;float l=length(q);float fi=float(i);',
     '  float far=r.w*3.+.16;float away=abs(l-r.z);if(away>far)continue;float soft=smoothstep(far,far*.35,away);',
-    '  float an=atan(q.y,q.x);float open=.16+.84*(.5+.5*sin(an+uT*.16+fi*2.1))*(.62+.38*sin(an*2.-uT*.11+fi));',
+    '  if(solid>0.){float band=smoothstep(px*.5,-px*.5,abs(l-r.z)-r.w*mix(.35,1.,solid));col=mix(col,uC[i],band*.85*solid);}',
+    '  float an=atan(q.y,q.x);float open=(.30+.70*uIn)*(.16+.84*(.5+.5*sin(an+uT*.16+fi*2.1))*(.62+.38*sin(an*2.-uT*.11+fi)));',
     '  float ink=0.;float halo=0.;',
     '  for(int j=0;j<16;j++){float k=float(j);float s=(k-7.5)/7.5;',
     '   float o=s*open+.16*sin(an*3.+k*.55+uT*(.24+.012*k)+fi)*open+.05*sin(an*5.-k*.9-uT*.31);',
@@ -38,7 +40,7 @@
     '   ink+=smoothstep(px*1.15,0.,d-px*mix(.75,.35,lit))*b;halo+=soft*b*.0011/(d+.0032);}',
     '  vec3 c=uC[i];vec3 light=c*(ink*.95+halo*.34)+mix(c,vec3(1.),.75)*pow(min(ink,2.2),2.)*.22;',
     '  float cover=clamp(ink*.92+halo*.20,0.,1.);',
-    '  col=mix(mix(col,c,cover),col+light,lit);}',
+    '  col=mix(mix(col,c,cover*woven),col+light*woven,lit);}',
     // eclipse: a dark disc in front of an aligned corona
     ' if(uEcl>.001){vec4 r=uR[1];vec2 q=p-r.xy;float l=length(q);float an=atan(q.y,q.x);float R=r.z*1.02;',
     '  vec2 k=q/max(l,1e-4);float ray=fbm(k*2.6+vec2(l*.5-uT*.03,uT*.02)+9.)*.75+.45*fbm(k*7.5+vec2(uT*.03,l*.7)+31.);',
@@ -47,7 +49,7 @@
     '  col=mix(col,bg*.6+cc*cor*1.25,uEcl);',
     '  float disc=smoothstep(px,-px,l-R);col=mix(col,vec3(.018,.014,.035),disc*uEcl);',
     '  vec2 dp=q-R*vec2(.72,.694);float dia=.0021/(dot(dp,dp)*5.+.0011);col+=uEcl*vec3(1.,.95,.88)*min(dia,1.6)*(.88+.12*sin(uT*1.1));}',
-    ' col+=(hash(gl_FragCoord.xy+fract(uT))-.5)*.022;',
+    ' col+=(hash(gl_FragCoord.xy+fract(uT))-.5)*.022*uIn;',
     ' gl_FragColor=vec4(col,1.);}'
   ].join('\n');
 
@@ -86,13 +88,22 @@
   };
   Object.keys(SCENES).forEach(function (k) { var s = SCENES[k]; s.bgv = s.bg.map(hex); s.cv = s.c.map(hex); s.ecl = s.ecl || 0; });
 
+  // The page's own sRGB colour, written in Display P3 numbers, so the canvas matches the logo.
+  function srgbInP3(c) {
+    var l = c.map(function (v) { return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return [[0.8225, 0.1774, 0], [0.0332, 0.9669, 0], [0.0171, 0.0724, 0.9108]].map(function (m) {
+      var v = m[0] * l[0] + m[1] * l[1] + m[2] * l[2];
+      return v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+    });
+  }
   function mix(a, b, t) { return a + (b - a) * t; }
   function mixv(a, b, t) { return a.map(function (v, i) { return mix(v, b[i], t); }); }
 
   function create(canvas, still) {
     var gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'high-performance' });
     if (!gl) return null;
-    try { if (window.matchMedia('(color-gamut: p3)').matches) gl.drawingBufferColorSpace = 'display-p3'; } catch (e) { /* sRGB */ }
+    var wide = false;
+    try { if (window.matchMedia('(color-gamut: p3)').matches) { gl.drawingBufferColorSpace = 'display-p3'; wide = gl.drawingBufferColorSpace === 'display-p3'; } } catch (e) { /* sRGB */ }
     function sh(type, src) {
       var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
       return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : (window.console && console.warn(gl.getShaderInfoLog(s)), null);
@@ -105,9 +116,9 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     var a = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    var U = {}; ['uRes', 'uT', 'uA', 'uA2', 'uB', 'uB2', 'uR', 'uC', 'uGlow', 'uEcl', 'uStars', 'uEdge'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+    var U = {}; ['uRes', 'uT', 'uA', 'uA2', 'uB', 'uB2', 'uR', 'uC', 'uGlow', 'uEcl', 'uStars', 'uEdge', 'uIn'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
 
-    var state = { a: 'hero', b: 'hero', t: 0, edge: 0, mx: 0, my: 0 };
+    var state = { a: 'hero', b: 'hero', t: 0, edge: 0, intro: null, mx: 0, my: 0 };
     var cur = { mx: 0, my: 0 };
     var scale = Math.min(window.devicePixelRatio || 1, 1.75);
     var w = 0, h = 0, slow = 0, last = 0, raf = 0, running = false, t0 = performance.now();
@@ -125,16 +136,20 @@
       var A = SCENES[state.a], B = SCENES[state.b], t = state.t;
       var time = still ? 12 : (now - t0) / 1000 + 12;
       cur.mx += (state.mx - cur.mx) * 0.05; cur.my += (state.my - cur.my) * 0.05;
+      // During the hand-over from the intro the rings start exactly on the logo and grow into place.
+      var it = state.intro ? state.intro(now) : null, live = it ? it.k : 1;
       var la = layout(A), lb = layout(B), R = [], C3 = [];
       for (var i = 0; i < 3; i += 1) {
         // The rings do not travel in step; each one leaves a little after the one before.
         var ti = Math.min(1, Math.max(0, t * 1.3 - i * 0.15)); ti = ti * ti * (3 - 2 * ti);
         var r = mixv(fit(la[i]), fit(lb[i]), ti);
-        var fl = still ? 0 : 1, depth = 0.010 + i * 0.006;
-        R.push(r[0] + cur.mx * depth * 2 + fl * 0.006 * Math.sin(time * 0.5 + i * 2.1), r[1] + cur.my * depth * 2 + fl * 0.008 * Math.cos(time * 0.42 + i * 1.7), r[2], r[3]);
-        C3 = C3.concat(mixv(A.cv[i], B.cv[i], Math.min(1, Math.max(0, (ti - 0.35) / 0.3))));
+        if (it) { var L = logo(it.x, it.y, it.r)[i]; r = mixv(L, r, it.k); }
+        var fl = still ? 0 : live, depth = 0.010 + i * 0.006;
+        R.push(r[0] + cur.mx * depth * 2 * live + fl * 0.006 * Math.sin(time * 0.5 + i * 2.1), r[1] + cur.my * depth * 2 * live + fl * 0.008 * Math.cos(time * 0.42 + i * 1.7), r[2], r[3]);
+        var c = mixv(A.cv[i], B.cv[i], Math.min(1, Math.max(0, (ti - 0.35) / 0.3)));
+        C3 = C3.concat(it && wide ? mixv(srgbInP3(c), c, it.s) : c);
       }
-      gl.uniform2f(U.uRes, canvas.width, canvas.height); gl.uniform1f(U.uT, time);
+      gl.uniform2f(U.uRes, canvas.width, canvas.height); gl.uniform1f(U.uT, time); gl.uniform1f(U.uIn, it ? it.s : 1);
       gl.uniform3fv(U.uA, A.bgv[0]); gl.uniform3fv(U.uA2, A.bgv[1]); gl.uniform3fv(U.uB, B.bgv[0]); gl.uniform3fv(U.uB2, B.bgv[1]);
       gl.uniform4fv(U.uR, R); gl.uniform3fv(U.uC, C3);
       gl.uniform2f(U.uGlow, A.glow, B.glow); gl.uniform1f(U.uEdge, state.edge); gl.uniform1f(U.uEcl, mix(A.ecl, B.ecl, Math.max(0, t * 1.6 - 0.6)));
@@ -153,6 +168,18 @@
       start: function () { if (still) { draw(0); return; } if (!running) { running = true; last = 0; raf = requestAnimationFrame(loop); } },
       stop: function () { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; },
       resize: function () { size(); draw(performance.now()); },
+      // Take over from the intro. from: the logo's centre and ring radius in CSS pixels.
+      land: function (from, ms) {
+        var m = Math.min(w, h), t1 = 0, x = (from.x - w / 2) / m, y = (h / 2 - from.y) / m, r = from.r / m;
+        state.intro = function (now) {
+          t1 = t1 || now;
+          var t = Math.min(1, (now - t1) / ms), k = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+          if (t >= 1) state.intro = null;
+          return { x: x, y: y, r: r, k: k, s: Math.min(1, Math.max(0, (t - 0.12) / 0.88)) };
+        };
+        draw(performance.now());
+      },
+      settle: function () { state.intro = null; },
       // Centre, radius and spacing of the hero rings in CSS pixels, for the intro hand-over.
       heroRing: function () { var r = fit(layout(SCENES.hero)[1]), m = Math.min(w, h); return { x: w / 2 + r[0] * m, y: h / 2 - r[1] * m, r: r[2] * m }; }
     };
