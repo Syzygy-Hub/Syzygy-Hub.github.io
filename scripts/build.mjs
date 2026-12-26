@@ -10,7 +10,8 @@ import { validate } from './lib/validate.mjs';
 import { parseManifest } from './lib/manifest.mjs';
 import { esc } from './lib/html.mjs';
 import {
-  homePage, layersIndexPage, layerPage, ecosystemPage, examplesPage, docsPage,
+  homePage, layersIndexPage, layerPage, ecosystemPage, examplesPage, docsPage, startIndexPage, startPage,
+  migratePage, apiIndexPage, apiPage, apiFile, notFoundPage, footerHtml, PLATFORM_ORDER,
   releaseStatusPage, navHtml, pageTitle, flattenFeed, layerFile, LAYER_ORDER,
 } from './lib/pages.mjs';
 
@@ -21,6 +22,7 @@ const SCHEMA_URL = process.env.SCHEMA_URL ?? `${HUB_RAW}engineering/schema/ecosy
 const ARCH_URL = process.env.ARCH_URL ?? `${HUB_RAW}engineering/architecture/syzygy-ecosystem.md`;
 
 // Hub documents linked from the Docs page. Each path is checked against the Hub at build time.
+const SITE = 'https://syzygy-hub.github.io/';
 const DOC_PATHS = [
   ['Contributing', 'CONTRIBUTING.md'],
   ['Security policy', 'SECURITY.md'],
@@ -96,6 +98,22 @@ async function loadExamples(feed) {
   return examples;
 }
 
+// The API reference and changelog sections are committed under data/ by scripts/extract-api.mjs and
+// must match the released versions in the feed.
+async function loadApis(feed) {
+  const apis = [];
+  for (const r of flattenFeed(feed).filter((x) => x.layer !== 'hub' && x.layer !== 'base')) {
+    const api = JSON.parse(await readFile(path.join(root, 'data', 'api', `${r.name}.json`), 'utf8'));
+    if (api.version !== r.version) console.warn(`warning: API reference for ${r.name} is ${api.version}, the feed says ${r.version}. Run scripts/extract-api.mjs.`);
+    apis.push(api);
+  }
+  return apis;
+}
+async function loadChanges() {
+  const dir = path.join(root, 'data', 'changes');
+  return Object.fromEntries(await Promise.all((await readdir(dir)).map(async (f) => [f.replace(/\.md$/, ''), await readFile(path.join(dir, f), 'utf8')])));
+}
+
 async function checkDocs() {
   const docs = [];
   for (const [label, docPath] of DOC_PATHS) {
@@ -110,15 +128,23 @@ async function main() {
   const roles = layerRoles(await fetchText(ARCH_URL, 'architecture doc'));
   const examples = await loadExamples(feed);
   const docs = await checkDocs();
-  const generated = new Date().toISOString().slice(0, 10);
+  const apis = await loadApis(feed);
+  const changes = await loadChanges();
+  const reference = apis.map((a) => ({ api: a, ...apiPage(a, apis) }));
   const pages = [
-    ['index.html', homePage(feed, roles)],
+    ['index.html', homePage(feed, apis)],
     ['layers.html', layersIndexPage(feed, roles)],
-    ...LAYER_ORDER.map((l) => [layerFile(l), layerPage(l, feed, roles)]),
-    ['ecosystem.html', ecosystemPage(feed, roles)],
+    ...LAYER_ORDER.map((l) => [layerFile(l), layerPage(l, feed, roles, apis, examples)]),
+    ['ecosystem.html', ecosystemPage(feed, roles, examples)],
     ['examples.html', examplesPage(examples)],
+    ['start.html', startIndexPage()],
+    ...PLATFORM_ORDER.map((p) => [`start-${p}.html`, startPage(p, feed)]),
+    ['migrate.html', migratePage(changes)],
+    ['api.html', apiIndexPage(apis)],
+    ...reference.map((r) => [apiFile(r.api.repo), r.html]),
     ['docs.html', docsPage(docs)],
     ['release-status.html', releaseStatusPage(feed, examples)],
+    ['404.html', notFoundPage()],
   ].map(([file, content]) => {
     const [title, description] = pageTitle(file, roles);
     return { file, title, description, content };
@@ -131,11 +157,21 @@ async function main() {
     const html = layout
       .replaceAll('{{title}}', esc(p.title))
       .replaceAll('{{description}}', esc(p.description))
-      .replaceAll('{{nav}}', navHtml(p.file))
-      .replaceAll('{{content}}', p.content)
-      .replaceAll("{{generated}}", esc(generated));
+      .replaceAll('{{fulltitle}}', esc(p.file === 'index.html' ? 'Syzygy: one framework for four mobile platforms' : `${p.title} | Syzygy`))
+      .replaceAll('{{url}}', `${SITE}${p.file === 'index.html' ? '' : p.file}`)
+      .replaceAll('{{base}}', p.file === '404.html' ? '<base href="/">\n  <meta name="robots" content="noindex">' : '')
+      .replaceAll('{{nav}}', () => navHtml(p.file))
+      .replaceAll('{{footer}}', () => footerHtml())
+      .replaceAll('{{content}}', () => p.content);
     await writeFile(path.join(outDir, p.file), html);
   }
+  // Search index: [name, page number, anchor]; the pages are listed once.
+  const index = { pages: apis.map((a) => [apiFile(a.repo), a.layer, a.platform]), names: [] };
+  reference.forEach((r, i) => r.groups.forEach((g) => g.symbols.forEach((x) => index.names.push(x.id === x.name ? [x.name, i] : [x.name, i, x.id]))));
+  await writeFile(path.join(outDir, 'api-index.json'), JSON.stringify(index));
+  const urls = pages.filter((p) => p.file !== '404.html').map((p) => `  <url><loc>${SITE}${p.file === 'index.html' ? '' : p.file}</loc></url>`);
+  await writeFile(path.join(outDir, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
+  await writeFile(path.join(outDir, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);
   const assets = await readdir(path.join(root, 'assets'));
   for (const asset of assets) {
     await copyFile(path.join(root, 'assets', asset), path.join(outDir, asset));

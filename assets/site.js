@@ -2,13 +2,12 @@
 // Loaded at the top of <body> without defer, so the first block can mark the page before it
 // paints; everything that touches the DOM waits for DOMContentLoaded.
 //
-// 1. Home intro: plays once per browser session, on the home page only, when motion is allowed.
+// 1. Home intro: plays on the first visit and on every refresh, on the home page only, when motion is allowed.
 //    Click, tap or Esc skips it. Only transform, opacity and filter are animated.
-// 2. Scroll progress: one scroll listener, updated once per animation frame, using transform.
-// 3. Entrance animations: IntersectionObserver adds .is-visible to .reveal elements, with a stagger.
-// 4. Hero glows: their CSS drift is paused while the hero is off screen or the tab is hidden.
-// Under prefers-reduced-motion the intro is skipped, the progress bar stays a plain bar and every
-// element is shown at once.
+// 2. Home scenes: scrolling moves the rings in align.js between sections. The canvas stops while
+//    it is covered or the tab is hidden. Under prefers-reduced-motion the intro is skipped, the
+//    rings hold still and all text is shown at once.
+// 3. Reading pages: menu, tabs, copy buttons, API search and page filter.
 (function () {
   var root = document.documentElement;
   root.classList.remove('no-js');
@@ -17,7 +16,11 @@
   var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var INTRO_KEY = 'syzygy-intro-played';
 
+  // The intro plays on the first visit and on every refresh, but not when someone comes back to
+  // the home page through a link on the site.
   function introAlreadyPlayed() {
+    var nav = window.performance && performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    if (nav && nav.type === 'reload') return false;
     try { return window.sessionStorage.getItem(INTRO_KEY) === '1'; } catch (e) { return true; }
   }
   function markIntroPlayed() {
@@ -27,10 +30,14 @@
   var isHome = document.body && document.body.getAttribute('data-page') === 'Home';
   var canAnimate = typeof Element !== 'undefined' && typeof Element.prototype.animate === 'function';
   var playIntro = isHome && !reduce && canAnimate && !introAlreadyPlayed();
-  if (playIntro) root.classList.add('intro-pending');
+  if (playIntro) {
+    root.classList.add('intro-pending');
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; // start at the top
+    window.scrollTo(0, 0);
+  }
 
-  // Stage durations in milliseconds. Total: 200 + 1400 + 1200 + 1000 + 700 + 500 + 1200 + 800 = 7000.
-  var T = { blank: 200, glow: 1400, sharpen: 1200, converge: 1000, slide: 700, tagIn: 500, hold: 1200, land: 800 };
+  // Stage durations in milliseconds. Total: 200 + 1400 + 1200 + 1000 + 700 + 500 + 1200 + 2200 = 8400.
+  var T = { blank: 200, glow: 1400, sharpen: 1200, converge: 1000, slide: 700, tagIn: 500, hold: 1200, land: 2200 };
   var START = {};
   START.glow = T.blank;
   START.sharpen = START.glow + T.glow;
@@ -52,49 +59,6 @@
     else fn();
   }
 
-  function setupStagger() {
-    document.querySelectorAll('[data-stagger]').forEach(function (group) {
-      Array.prototype.forEach.call(group.children, function (child, i) {
-        child.style.setProperty('--delay', (i * 80) + 'ms');
-      });
-    });
-  }
-
-  function setupProgress() {
-    var bar = document.querySelector('.scroll-progress');
-    if (!bar) return;
-    var frame = 0;
-    var update = function () {
-      frame = 0;
-      var max = document.documentElement.scrollHeight - window.innerHeight;
-      var p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-      bar.style.transform = 'scaleX(' + p + ')';
-    };
-    var request = function () {
-      if (!frame) frame = window.requestAnimationFrame(update);
-    };
-    window.addEventListener('scroll', request, { passive: true });
-    window.addEventListener('resize', request);
-    update();
-  }
-
-  function setupReveal() {
-    var items = document.querySelectorAll('.reveal');
-    if (reduce || !('IntersectionObserver' in window)) {
-      Array.prototype.forEach.call(items, function (el) { el.classList.add('is-visible'); });
-      return;
-    }
-    var observer = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
-    Array.prototype.forEach.call(items, function (el) { observer.observe(el); });
-  }
-
   // ---- Home intro ----
   function runIntro(done) {
     var overlay = document.querySelector('.intro');
@@ -107,7 +71,7 @@
     var wordWrap = overlay.querySelector('.intro-word-wrap');
     var word = overlay.querySelector('.intro-word');
     var tag = overlay.querySelector('.intro-tag');
-    var headerLogo = document.querySelector('.site-header .brand img');
+    var sky = document.querySelector('.sky');
     var headerWord = document.querySelector('.site-header .brand span');
 
     markIntroPlayed();
@@ -132,17 +96,16 @@
       if (finished) return;
       finished = true;
       timers.forEach(clearTimeout);
-      window.removeEventListener('pointerdown', finish);
       window.removeEventListener('click', finish);
       window.removeEventListener('keydown', onKey);
       overlay.getAnimations({ subtree: true }).forEach(function (a) { a.cancel(); });
-      root.classList.remove('intro-pending'); // header shows at once; main and footer fade in
+      if (align) { align.settle(); align.start(); }
+      root.classList.remove('intro-pending', 'intro-landing');
       if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
       root.style.overflow = prevHtmlOverflow;
       document.body.style.overflow = prevBodyOverflow;
       done();
     }
-    window.addEventListener('pointerdown', finish);
     window.addEventListener('click', finish);
     window.addEventListener('keydown', onKey);
 
@@ -211,61 +174,163 @@
       { opacity: 1, transform: 'translateY(0)' },
     ], START.tagIn, T.tagIn);
 
-    // Stage 7: measure the header logo and wordmark now, at run time, and move the logo and
-    // wordmark onto them. The tagline fades out and the overlay background fades away.
+    // Stage 7: the canvas takes over. Its first frame is the same logo in the same place, so the
+    // swap cannot be seen; then the rings grow into the hero while they loosen into strands.
     timers.push(setTimeout(function () {
       if (finished) return;
-      anim(tag, [{ opacity: 1 }, { opacity: 0 }], 0, 200);
-      anim(bg, [{ opacity: 1 }, { opacity: 0 }], 0, T.land);
-      [[logoWrap, headerLogo], [wordWrap, headerWord]].forEach(function (pair) {
-        var el = pair[0];
-        var target = pair[1];
-        if (!target) { anim(el, [{ opacity: 1 }, { opacity: 0 }], 0, T.land); return; }
-        var from = el.getBoundingClientRect();
-        var to = target.getBoundingClientRect();
-        var s = from.width > 0 ? to.width / from.width : 1;
-        anim(el, [
-          { transform: 'translate(0, 0) scale(1)' },
-          { transform: 'translate(' + (to.left - from.left) + 'px, ' + (to.top - from.top) + 'px) scale(' + s + ')' },
-        ], 0, T.land);
-      });
+      var from = logoWrap.getBoundingClientRect();
+      anim(tag, [{ opacity: 1 }, { opacity: 0 }], 0, 350);
+      if (align && from.width) {
+        align.land({ x: from.left + from.width / 2, y: from.top + from.height / 2, r: from.width * 0.19543 }, T.land);
+        align.start();
+        sky.style.transition = 'none'; sky.style.opacity = 1;
+        logoWrap.style.visibility = 'hidden'; bg.style.visibility = 'hidden';
+      } else { anim(logoWrap, [{ opacity: 1 }, { opacity: 0 }], 0, T.land); anim(bg, [{ opacity: 1 }, { opacity: 0 }], 0, T.land); }
+      var wf = wordWrap.getBoundingClientRect();
+      var wt = headerWord ? headerWord.getBoundingClientRect() : null;
+      if (wt && wf.width) wordWrap.animate([{ transform: 'translate(0, 0) scale(1)' }, { transform: 'translate(' + (wt.left - wf.left) + 'px, ' + (wt.top - wf.top) + 'px) scale(' + wt.width / wf.width + ')' }], { duration: T.land * 0.8, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'both' });
+      else anim(wordWrap, [{ opacity: 1 }, { opacity: 0 }], 0, T.land);
+      // The headline comes in while the rings are still settling.
+      timers.push(setTimeout(function () { root.classList.add('intro-landing'); done(); }, T.land * 0.62));
     }, START.land));
 
     timers.push(setTimeout(finish, TOTAL));
     }
   }
 
-  // ---- Living hero background ----
-  // The three glows drift with CSS animations (transform and opacity only). Pause them while the
-  // hero is off screen or the tab is hidden, and resume when it returns. Under reduced motion the
-  // stylesheet shows them still, so there is nothing to do here.
-  function setupHeroGlows() {
-    var hero = document.querySelector('.hero');
-    if (!hero || !hero.querySelector('.hero-glow') || reduce) return;
-    var onScreen = true;
-    var update = function () {
-      hero.classList.toggle('glows-paused', !onScreen || document.hidden);
-    };
-    if ('IntersectionObserver' in window) {
-      new IntersectionObserver(function (entries) {
-        onScreen = entries[entries.length - 1].isIntersecting;
-        update();
-      }).observe(hero);
+
+  // ---- Home scenes ----
+  var align = null;
+  function setupScenes() {
+    var canvas = document.querySelector('.sky');
+    var scenes = Array.prototype.slice.call(document.querySelectorAll('[data-scene]'));
+    if (!canvas || !scenes.length) return;
+    align = window.SyzygyAlign && window.SyzygyAlign.create(canvas, reduce);
+    if (!align) root.classList.add('no-gl');
+    var LIGHT = { ui: 1, core: 1, services: 1 };
+    var tops = [], frame = 0;
+    function measure() { tops = scenes.map(function (s) { return [s.offsetTop, s.offsetHeight]; }); }
+    function update() {
+      frame = 0;
+      var y = window.scrollY, vh = window.innerHeight, i = 0;
+      while (i + 1 < scenes.length && y + vh * 0.5 >= tops[i + 1][0]) i += 1;
+      // Between two scenes the rings travel while the next one slides over the previous one.
+      var a = i, b = i, t = 0, next = tops[i + 1];
+      if (next && y + vh > next[0]) { b = i + 1; t = (y + vh - next[0]) / vh; }
+      else if (i > 0 && y < tops[i][0]) { a = i - 1; b = i; t = (y + vh - tops[i][0]) / vh; }
+      var edge = Math.min(1, Math.max(0, t));
+      t = Math.min(1, Math.max(0, (t - 0.12) / 0.76));
+      if (reduce) t = t < 0.5 ? 0 : 1;
+      if (align) align.set(scenes[a].dataset.scene, scenes[b].dataset.scene, t, edge);
+      var shown = edge > 0.95 ? scenes[b] : scenes[a];
+      // The old scene's words are gone before the header would run over them.
+      scenes.forEach(function (s, k) { s.firstElementChild.style.opacity = k === a && a !== b ? Math.max(0, 1 - edge * 2.1) : ''; });
+      scenes.forEach(function (s, k) { if (y + vh * 0.62 > tops[k][0] && y + vh * 0.2 < tops[k][0] + tops[k][1]) s.classList.add('in'); });
+      document.body.classList.toggle('on-light', !!LIGHT[shown.dataset.scene]);
     }
-    document.addEventListener('visibilitychange', update);
-    update();
+    function request() { if (!frame) frame = requestAnimationFrame(update); }
+    window.addEventListener('scroll', request, { passive: true });
+    window.addEventListener('resize', function () { measure(); if (align) align.resize(); request(); });
+    window.addEventListener('load', function () { measure(); request(); });
+    if (align) {
+      window.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') align.mouse(e.clientX / window.innerWidth * 2 - 1, 1 - e.clientY / window.innerHeight * 2); }, { passive: true });
+      var covered = false;
+      var run = function () { if (document.hidden || covered || root.classList.contains('intro-pending')) align.stop(); else align.start(); };
+      document.addEventListener('visibilitychange', run);
+      var proof = document.querySelector('.proof');
+      if (proof && 'IntersectionObserver' in window) {
+        var check = function () { var r = proof.getBoundingClientRect(); document.body.classList.toggle('on-solid', r.top <= 60 && r.bottom > 60); var c = r.top <= 0 && r.bottom >= window.innerHeight; if (c !== covered) { covered = c; run(); } };
+        window.addEventListener('scroll', check, { passive: true });
+      }
+      run();
+    }
+    measure();
+    return function () { update(); };
   }
 
-  onReady(function () {
-    setupStagger();
-    setupProgress();
-    setupHeroGlows();
-    if (playIntro) {
-      runIntro(setupReveal);
-    } else {
-      setupReveal();
+  // ---- Reading pages ----
+  function setupMenu() {
+    var header = document.querySelector('.site-header'), b = document.querySelector('.menu');
+    if (!b) return;
+    function set(open) { header.classList.toggle('open', open); b.setAttribute('aria-expanded', String(open)); b.textContent = open ? 'Close' : 'Menu'; }
+    b.addEventListener('click', function () { set(!header.classList.contains('open')); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && header.classList.contains('open')) { set(false); b.focus(); } });
+  }
+  function setupTabs() {
+    document.querySelectorAll('[data-tabs]').forEach(function (box) {
+      var tabs = Array.prototype.slice.call(box.querySelectorAll('[role=tab]'));
+      function pick(t, focus) {
+        tabs.forEach(function (x) { var on = x === t; x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1; document.getElementById(x.getAttribute('aria-controls')).hidden = !on; });
+        if (focus) t.focus();
+      }
+      tabs.forEach(function (t, i) {
+        t.addEventListener('click', function () { pick(t); });
+        t.addEventListener('keydown', function (e) {
+          var d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+          if (d) { e.preventDefault(); pick(tabs[(i + d + tabs.length) % tabs.length], true); }
+        });
+      });
+    });
+  }
+  function setupCopy() {
+    if (!navigator.clipboard) return;
+    document.querySelectorAll('.code').forEach(function (c) {
+      if (c.closest('.members')) return;
+      var b = document.createElement('button'); b.className = 'copy'; b.type = 'button'; b.textContent = 'Copy';
+      b.addEventListener('click', function () {
+        navigator.clipboard.writeText(c.querySelector('pre').innerText).then(function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1600); });
+      });
+      c.appendChild(b);
+    });
+  }
+  function setupSearch() {
+    var q = document.querySelector('[data-api-search]');
+    if (!q) return;
+    var list = document.querySelector('.results'), data = null, loading = null;
+    var P = { ios: 'iOS', android: 'Android', rn: 'React Native', flutter: 'Flutter' };
+    function load() { loading = loading || fetch('api-index.json').then(function (r) { return r.json(); }).then(function (d) { data = d; }); return loading; }
+    function show() {
+      var v = q.value.trim().toLowerCase();
+      list.textContent = '';
+      if (!v || !data) return;
+      var hits = data.names.filter(function (n) { return n[0].toLowerCase().indexOf(v) >= 0; })
+        .sort(function (a, b) { return (a[0].toLowerCase() !== v) - (b[0].toLowerCase() !== v) || a[0].toLowerCase().indexOf(v) - b[0].toLowerCase().indexOf(v) || a[0].length - b[0].length; });
+      if (!hits.length) { var none = document.createElement('li'); none.textContent = 'Nothing matches. Try part of the name.'; list.appendChild(none); return; }
+      hits.slice(0, 24).forEach(function (n) {
+        var pg = data.pages[n[1]], li = document.createElement('li'), a = document.createElement('a'), b = document.createElement('b'), s = document.createElement('span');
+        a.href = pg[0] + '#' + (n[2] || n[0]); b.textContent = n[0];
+        s.textContent = pg[1].charAt(0).toUpperCase() + pg[1].slice(1).replace(/^i$/, 'I') + ', ' + P[pg[2]];
+        a.appendChild(b); a.appendChild(s); li.appendChild(a); list.appendChild(li);
+      });
     }
-  });
+    q.addEventListener('focus', load);
+    q.addEventListener('input', function () { load().then(show); });
+  }
+  function setupFilter() {
+    var f = document.querySelector('[data-api-filter]');
+    if (!f) return;
+    var syms = Array.prototype.slice.call(document.querySelectorAll('.sym'));
+    f.addEventListener('input', function () {
+      var v = f.value.trim().toLowerCase();
+      syms.forEach(function (s) { s.hidden = !!v && s.id.toLowerCase().indexOf(v) < 0; });
+      document.querySelectorAll('.api-main > section').forEach(function (s) { s.hidden = !s.querySelector('.sym:not([hidden])'); });
+      document.querySelectorAll('.api-toc li').forEach(function (li) { li.hidden = !!v && li.textContent.toLowerCase().indexOf(v) < 0; });
+      document.querySelectorAll('.api-toc details').forEach(function (d) { d.hidden = !d.querySelector('li:not([hidden])'); });
+    });
+  }
+
+  function home() {
+    var show = setupScenes();
+    if (playIntro) runIntro(show || function () {}); else if (show) show();
+  }
+  if (isHome) {
+    var lib = document.createElement('script');
+    lib.src = 'align.js'; lib.async = false;
+    lib.onload = lib.onerror = function () { onReady(home); };
+    document.head.appendChild(lib);
+  }
+  onReady(function () { document.querySelectorAll('[data-year]').forEach(function (e) { e.textContent = new Date().getFullYear(); }); });
+  onReady(function () { setupMenu(); setupTabs(); setupCopy(); setupSearch(); setupFilter(); });
 
   // Exposed for verification only: the computed stage start times and total duration.
   window.SyzygyIntroTiming = { stages: T, starts: START, total: TOTAL, failsafe: FAILSAFE, failsafeAfterStart: TOTAL + FAILSAFE_MARGIN };
