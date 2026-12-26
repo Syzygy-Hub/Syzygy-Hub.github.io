@@ -11,18 +11,18 @@ The website for the Syzygy ecosystem: what Syzygy is, its six layers, the reposi
 
 ## What the site contains
 
-- **Home:** the promise, an animated layer stack showing how the layers fit, and a card for each layer.
-- **Layers:** an index of the six layers, and one page per layer. Each layer page shows that layer's repository on each platform as a card, with version, status, dependency constraints and workflow names.
-- **Ecosystem:** every repository in the feed, with its layer, platform, version, type, status, language, package manager, licence and link.
-- **Examples:** the example apps, with their version and what they demonstrate.
-- **Docs:** links to the Hub's contributing guide, security policy, code of conduct and engineering standards.
-- **Release status:** the current version of each layer on each platform.
+- **Home:** the intro, then one scene per layer. Three rings drawn with WebGL (`assets/align.js`) move and realign as you scroll, and end in an eclipse.
+- **Layers:** an index, and one page per layer with its package for each platform: version, install line, CI status, API, source and changes.
+- **Start:** one page per platform, from an empty folder to a signed-in app.
+- **API:** the public API of all 20 libraries, with search.
+- **Docs:** the guides, the migration guide from 3.0.0 to 3.5.0, and links to the Hub's standards.
+- **Examples, repositories and release status:** versions and CI status for everything in the feed.
 
-The site is static. It works without JavaScript. The scroll progress bar and the entrance animations are progressive enhancement, and both are off when the reader prefers reduced motion.
+The site is static and works without JavaScript or WebGL. The intro plays once per visit and can be skipped. The intro and movement are off when the reader prefers reduced motion.
 
 ## Where the data comes from
 
-The build reads these sources at build time. Nothing from them is typed into a page.
+Versions, repositories and layer purposes are read at build time and never typed into a page. Written copy is in `scripts/lib/content.mjs`.
 
 | Source | URL | Used for |
 |---|---|---|
@@ -30,6 +30,19 @@ The build reads these sources at build time. Nothing from them is typed into a p
 | Feed schema | `https://raw.githubusercontent.com/Syzygy-Hub/.github/main/engineering/schema/ecosystem-feed.schema.json` | Validating the feed before anything is built |
 | Hub architecture doc | `https://raw.githubusercontent.com/Syzygy-Hub/.github/main/engineering/architecture/syzygy-ecosystem.md` | The purpose text of each layer (the line starting `- **Role**:` under each layer heading) |
 | Example manifests | `https://raw.githubusercontent.com/Syzygy-Hub/syzygy-example-{platform}/main/syzygy.yml` | Example version, description and what each demonstrates |
+
+Two sources are committed in this repository, because they come from the released source code:
+
+| Folder | Contents |
+|---|---|
+| `data/api` | The public API of each library, written by `scripts/extract-api.mjs` |
+| `data/changes` | The 3.5.0 section of each repository's `CHANGELOG.md`, shown in the migration guide |
+
+After a library release, update the API data from local checkouts and commit it. The build prints a warning when it is older than the feed:
+
+```sh
+node scripts/extract-api.mjs /path/to/Syzygy
+```
 
 The example repository names are built from the platform values in the feed. The examples are not listed in the feed itself.
 
@@ -45,7 +58,7 @@ The build fails, and writes nothing, when:
 
 ## How it builds
 
-The build is a single Node script, `scripts/build.mjs`, with no dependencies. It validates the feed against the schema, generates the HTML pages, and copies the stylesheet and motion script into `dist/`. The output is git-ignored.
+The build is a single Node script, `scripts/build.mjs`, with no dependencies. It validates the feed against the schema, generates the HTML pages, search index, sitemap and robots file, and copies `assets/` into `dist/`. The output is git-ignored.
 
 Requires Node 22 or later.
 
@@ -78,10 +91,14 @@ Each run reads the live feed, the architecture doc and the example manifests, so
 
 ```
 scripts/build.mjs        build entry point
-scripts/lib/             feed validator, manifest reader, page content, HTML helpers
-templates/layout.html    page shell: header, navigation, progress bar, footer
-assets/site.css          brand palette (light and dark), layout and motion rules
-assets/site.js           scroll progress and entrance animations
+scripts/extract-api.mjs  reads the public API of the libraries into data/api
+scripts/lib/             feed validator, manifest reader, page structure, written copy, Markdown
+templates/layout.html    page shell: head, header, navigation, footer
+data/                    API reference and 3.5.0 changes, from the released source
+assets/site.css          both moods: the home scenes and the reading pages (light and dark)
+assets/site.js           intro, scroll scenes, menu, tabs, search
+assets/align.js          the three rings (WebGL)
+assets/og.jpg            social preview image
 .github/workflows/       Pages build and deploy
 dist/                    generated site (not committed)
 ```
