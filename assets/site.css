@@ -120,7 +120,7 @@ body:not([data-page="Home"]) main { padding: 4.1rem 0 6rem; }
 .page-head .lede { position: relative; font-size: clamp(1.1rem, 1.5vw, 1.35rem); line-height: 1.5; margin: 1.3rem 0 0; max-width: 38em; }
 .page-head code { background: none; padding: 0; }
 .head-mark { position: absolute; right: -7rem; top: 50%; width: clamp(20rem, 44vw, 42rem); transform: translateY(-50%); }
-.page-head[class*="layer-"] .head-mark circle { stroke: currentColor; stroke-opacity: .2; }
+.page-head[class*="layer-"] .head-mark ellipse { stroke: currentColor; }
 .layer-foundation { --band: #5A3BF3; --hue: #5A3BF3; } .layer-core { --band: #00B98A; --on-band: #0A1F18; --hue: #00865F; }
 .layer-services { --band: #FF6D45; --on-band: #240800; --hue: #D83A14; } .layer-ui { --band: #E4DCFF; --on-band: #1A1240; --hue: #7C5CFF; }
 .layer-ai { --band: #25108B; --hue: #7A5CFF; } .layer-base { --band: #150F33; --hue: #8C82B8; }

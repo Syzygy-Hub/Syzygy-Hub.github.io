@@ -70,6 +70,9 @@ const badge = (repo) => `<a class="ci" href="${GITHUB}/${repo}/actions/workflows
 const RINGS = [{ cx: 190.17, stroke: '#7C6CF0' }, { cx: 256, stroke: '#2FB99B' }, { cx: 321.83, stroke: '#FF7A5C' }];
 const TAGLINE = 'Engineering Ecosystem for Intelligent Applications';
 const ring = (r) => `<circle cx="${r.cx}" cy="256" r="100.06" fill="none" stroke="${r.stroke}" stroke-opacity="0.85" stroke-width="23.70"/>`;
+// The same rings as a sheaf of fine strands, for page headers and where WebGL is missing.
+const strands = (r) => Array.from({ length: 12 }, (_, k) => `<ellipse cx="${r.cx}" cy="256" rx="${(100 + 7 * Math.sin(k * 1.3)).toFixed(1)}" ry="${(100 + 7 * Math.cos(k * 1.7)).toFixed(1)}" transform="rotate(${k * 37} ${r.cx} 256)" fill="none" stroke="${r.stroke}" stroke-width="1" stroke-opacity="${(0.4 + 0.55 * ((k * 5) % 12) / 12).toFixed(2)}"/>`).join('');
+export const sheaf = (cls) => `<svg class="${cls}" viewBox="66 132 380 248" aria-hidden="true" focusable="false">${RINGS.map(strands).join('')}</svg>`;
 export const mark = (cls) => `<svg class="${cls}" viewBox="66 132 380 248" aria-hidden="true" focusable="false">${RINGS.map(ring).join('')}</svg>`;
 
 // The home intro. site.js plays it once per session, then hands the rings to the hero.
@@ -126,7 +129,7 @@ export function homePage(feed, apis) {
     <h1>Everything lines up.</h1>
     <p class="text">Syzygy is an open-source mobile framework for iOS, Android, React Native and Flutter. ${libs} libraries, built to behave the same on all four.</p>
     <p class="go"><a class="btn solid" href="start.html">Start an app</a><a class="btn" href="#foundation">See the layers</a></p>
-    ${mark('hero-fallback')}
+    ${sheaf('hero-fallback')}
   </div>
 </section>
 <section class="scene drift" data-scene="drift">
@@ -154,7 +157,7 @@ ${STACK.map(scene).join('\n')}
 </section>`;
 }
 
-const pageHead = (title, lede, cls = '') => `<header class="page-head ${cls}"><div class="wrap">${mark('head-mark')}<h1>${title}</h1><p class="lede">${lede}</p></div></header>`;
+const pageHead = (title, lede, cls = '') => `<header class="page-head ${cls}"><div class="wrap">${sheaf('head-mark')}<h1>${title}</h1><p class="lede">${lede}</p></div></header>`;
 
 export function layersIndexPage(feed, roles) {
   return `${pageHead('Layers', 'Use one, or use them all. Core, Services and AI build on Foundation. UI stands alone. Apps bring them together.')}
