@@ -320,7 +320,7 @@ export function navHtml(current) {
   const on = (h) => h === current || (current.startsWith('layer-') && h === 'layers.html') || (current.startsWith('start-') && h === 'start.html') || (current.startsWith('api-') && h === 'api.html') || (['migrate.html', 'ecosystem.html', 'release-status.html'].includes(current) && h === 'docs.html');
   return `<ul>${NAV.map(([href, label]) => `<li><a href="${href}"${on(href) ? ' aria-current="page"' : ''}>${esc(label)}</a></li>`).join('')}<li><a href="${GITHUB}">GitHub</a></li></ul>`;
 }
-export const footerHtml = () => `<div class="wrap foot">${mark('foot-mark')}<p>© 2026 <a href="${PORTFOLIO}">Ayush Kumar Sethi</a> · Built with Care</p><p><a href="${GITHUB}">GitHub</a> <a href="migrate.html">Migration guide</a> <a href="ecosystem.html">Repositories</a> <a href="${GITHUB}/.github/blob/main/LICENSE">MIT licence</a></p></div>`;
+export const footerHtml = () => `<div class="wrap foot">${mark('foot-mark')}<p>© <span data-year>${new Date().getFullYear()}</span> <a href="${PORTFOLIO}">Ayush Kumar Sethi</a> · Built with Care</p><p><a href="${PORTFOLIO}#contact">Contact</a> <a href="${GITHUB}">GitHub</a> <a href="migrate.html">Migration guide</a> <a href="ecosystem.html">Repositories</a> <a href="${GITHUB}/.github/blob/main/LICENSE">MIT licence</a></p></div>`;
 
 export function pageTitle(file, roles) {
   const layer = /^layer-(\w+)\.html$/.exec(file)?.[1];

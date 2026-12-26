@@ -329,6 +329,7 @@
     lib.onload = lib.onerror = function () { onReady(home); };
     document.head.appendChild(lib);
   }
+  onReady(function () { document.querySelectorAll('[data-year]').forEach(function (e) { e.textContent = new Date().getFullYear(); }); });
   onReady(function () { setupMenu(); setupTabs(); setupCopy(); setupSearch(); setupFilter(); });
 
   // Exposed for verification only: the computed stage start times and total duration.
