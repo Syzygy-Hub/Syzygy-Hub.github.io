@@ -291,6 +291,12 @@
       });
     });
   }
+  function setupShare() {
+    document.querySelectorAll('[data-share-copy]').forEach(function (b) {
+      if (!navigator.clipboard) { b.hidden = true; return; }
+      b.addEventListener('click', function () { navigator.clipboard.writeText(b.getAttribute('data-share-copy')).then(function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy link'; }, 2200); }); });
+    });
+  }
   function setupCopy() {
     if (!navigator.clipboard) return;
     document.querySelectorAll('.code').forEach(function (c) {
@@ -353,7 +359,7 @@
     document.head.appendChild(lib);
   }
   onReady(function () { document.querySelectorAll('[data-year]').forEach(function (e) { e.textContent = new Date().getFullYear(); }); });
-  onReady(function () { setupMenu(); setupTabs(); setupCopy(); setupSearch(); setupFilter(); });
+  onReady(function () { setupMenu(); setupTabs(); setupShare(); setupCopy(); setupSearch(); setupFilter(); });
 
   // Exposed for verification only: the computed stage start times and total duration.
   window.SyzygyIntroTiming = { stages: T, starts: START, total: TOTAL, failsafe: FAILSAFE, failsafeAfterStart: TOTAL + FAILSAFE_MARGIN };
