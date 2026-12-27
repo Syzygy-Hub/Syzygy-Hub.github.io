@@ -150,7 +150,7 @@ ${STACK.map(scene).join('\n')}
 <section class="scene eclipse" data-scene="eclipse">
   <div class="scene-in">
     <h2>Aligned.</h2>
-    <p class="text">A syzygy (say “SIZ-uh-jee”) is the moment three bodies in space line up, as the Sun, Moon and Earth do in an eclipse. That’s the idea: everything in line.</p>
+    <p class="text">A syzygy is the moment three bodies in space line up, as the Sun, Moon and Earth do in an eclipse. That’s the idea: everything is aligned.</p>
     <p class="go"><a class="btn solid" href="start.html">Start an app</a><a class="btn" href="${GITHUB}">View on GitHub</a></p>
   </div>
 </section>`;
