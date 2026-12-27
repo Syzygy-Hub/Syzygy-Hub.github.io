@@ -89,7 +89,6 @@ function intro() {
       </div>
     </div>
   </div>
-  <button class="intro-skip" type="button">Skip</button>
 </div>`;
 }
 

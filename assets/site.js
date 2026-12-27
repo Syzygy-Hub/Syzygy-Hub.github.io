@@ -3,7 +3,7 @@
 // paints; everything that touches the DOM waits for DOMContentLoaded.
 //
 // 1. Home intro: plays on the first visit and on every refresh, on the home page only, when motion is allowed.
-//    Click, tap or Esc skips it. Only transform, opacity and filter are animated.
+//    It always plays to the end. Only transform, opacity and filter are animated.
 // 2. Home scenes: scrolling moves the rings in align.js between sections. The canvas stops while
 //    it is covered or the tab is hidden. Under prefers-reduced-motion the intro is skipped, the
 //    rings hold still and all text is shown at once.
@@ -91,13 +91,10 @@
       return el.animate(frames, { delay: delay, duration: duration, easing: ease, fill: fill || 'both' });
     }
 
-    function onKey(e) { if (e.key === 'Escape' || e.key === 'Esc') finish(); }
     function finish() {
       if (finished) return;
       finished = true;
       timers.forEach(clearTimeout);
-      window.removeEventListener('click', finish);
-      window.removeEventListener('keydown', onKey);
       overlay.getAnimations({ subtree: true }).forEach(function (a) { a.cancel(); });
       if (align) { align.settle(); align.start(); }
       root.classList.remove('intro-pending', 'intro-landing');
@@ -106,8 +103,6 @@
       document.body.style.overflow = prevBodyOverflow;
       done();
     }
-    window.addEventListener('click', finish);
-    window.addEventListener('keydown', onKey);
 
     // Start the timeline once the web fonts are ready (at most 400 ms) and the overlay has been
     // laid out, so the measurements below use the final wordmark and tagline widths. The overlay

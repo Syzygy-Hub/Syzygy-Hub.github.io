@@ -18,7 +18,7 @@ The website for the Syzygy ecosystem: what Syzygy is, its six layers, the reposi
 - **Docs:** the guides, the migration guide from 3.0.0 to 3.5.0, and links to the Hub's standards.
 - **Examples, repositories and release status:** versions and CI status for everything in the feed.
 
-The site is static and works without JavaScript or WebGL. The intro plays once per visit and can be skipped. The intro and movement are off when the reader prefers reduced motion.
+The site is static and works without JavaScript or WebGL. The intro plays to the end on the first visit and on every refresh. The intro and movement are off when the reader prefers reduced motion.
 
 ## Where the data comes from
 
