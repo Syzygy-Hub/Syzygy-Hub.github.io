@@ -1,0 +1,18 @@
+# Syzygy
+
+> Syzygy is a free, open-source mobile framework for iOS, Android, React Native and Flutter: 20 libraries that behave the same on all four platforms, with app templates and example apps.
+
+Created and maintained by [Ayush Kumar Sethi](https://aks5686.github.io). Current version 3.5.0, MIT licence.
+
+## What is in it
+- Five library layers on each platform: Foundation, Core, Services, UI and AI.
+- Base: an app template that already has sign-in, settings and dark mode.
+- Example apps that use all the layers together.
+
+## Docs
+- [Get started](https://syzygy-hub.github.io/start.html)
+- [Docs](https://syzygy-hub.github.io/docs.html)
+- [API reference](https://syzygy-hub.github.io/api.html)
+- [Example apps](https://syzygy-hub.github.io/examples.html)
+- [Move from 3.0.0 to 3.5.0](https://syzygy-hub.github.io/migrate.html)
+- [Code on GitHub](https://github.com/Syzygy-Hub)
