@@ -133,7 +133,7 @@ async function main() {
   const reference = apis.map((a) => ({ api: a, ...apiPage(a, apis) }));
   const pages = [
     ['index.html', homePage(feed, apis)],
-    ['layers.html', layersIndexPage(feed, roles)],
+    ['layers.html', layersIndexPage(feed)],
     ...LAYER_ORDER.map((l) => [layerFile(l), layerPage(l, feed, roles, apis, examples)]),
     ['ecosystem.html', ecosystemPage(feed, roles, examples)],
     ['examples.html', examplesPage(examples)],

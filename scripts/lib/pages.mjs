@@ -4,7 +4,7 @@
 // Icons and colours are presentation only.
 import { esc, table, link } from './html.mjs';
 import { codeBlock, inline, markdown } from './md.mjs';
-import { LAYER_COPY, STATE_CODE, START, WATCH, MIGRATE } from './content.mjs';
+import { LAYER_COPY, LAYER_PARTS, STATE_CODE, START, WATCH, MIGRATE } from './content.mjs';
 
 export const PLATFORM_LABEL = {
   ios: 'iOS',
@@ -111,7 +111,7 @@ export function homePage(feed, apis) {
   const libs = rows.filter((r) => r.layer !== 'base').length;
   const scene = (layer) => {
     const [line, text] = LAYER_COPY[layer];
-    const mods = modules(layer, apis);
+    const mods = LAYER_PARTS[layer] ?? [];
     return `<section class="scene s-${layer}" data-scene="${layer}" id="${layer}">
   <div class="scene-in">
     <h2><a href="${layerFile(layer)}">${esc(LAYER_LABEL[layer])}</a></h2>
@@ -127,15 +127,15 @@ export function homePage(feed, apis) {
 <section class="scene hero" data-scene="hero">
   <div class="scene-in">
     <h1>Everything lines up.</h1>
-    <p class="text">Syzygy is an open-source mobile framework for iOS, Android, React Native and Flutter. ${libs} libraries, built to behave the same on all four.</p>
+    <p class="text">Most phone apps have to be built twice, once for iPhone and once for Android. Syzygy gives developers ${libs} sets of ready-made parts that work the same on both, so apps get made faster and with fewer mistakes. It’s free for anyone to use.</p>
     <p class="go"><a class="btn solid" href="start.html">Start an app</a><a class="btn" href="#foundation">See the layers</a></p>
     ${sheaf('hero-fallback')}
   </div>
 </section>
 <section class="scene drift" data-scene="drift">
   <div class="scene-in">
-    <h2>Four platforms never stay in step.</h2>
-    <p class="text">The same sign-in, written four times. The same bug, fixed in three of them. With every release they drift a little further apart. Syzygy starts from one description of how things should work, and holds all four to it.</p>
+    <h2>Two apps that should be twins, but aren’t.</h2>
+    <p class="text">Say you build the same app for iPhone and Android. You fix a mistake in one and forget the other. A button works here but not there. Month by month they drift apart. Syzygy starts with one description of how things should work, and holds every version to it.</p>
   </div>
 </section>
 ${STACK.map(scene).join('\n')}
@@ -143,7 +143,7 @@ ${STACK.map(scene).join('\n')}
   <div class="wrap proof-grid">
     <div>
       <h2>Learn it once.</h2>
-      <p class="text">The same store, in the language of each platform. Shared test cases check that every version gives the same answer.</p>
+      <p class="text">For the curious, this is what it looks like to a developer. It’s the same small piece, a counter, written in the four ways people build phone apps. The words change but the idea doesn’t, and we test that all four give the same answer.</p>
     </div>
     ${tabs('state', 'Platform', PLATFORM_ORDER.map((p) => [p, PLATFORM_LABEL[p], codeBlock(STATE_CODE[p])]))}
   </div>
@@ -151,7 +151,7 @@ ${STACK.map(scene).join('\n')}
 <section class="scene eclipse" data-scene="eclipse">
   <div class="scene-in">
     <h2>Aligned.</h2>
-    <p class="text">A syzygy is the moment three celestial bodies fall into line.</p>
+    <p class="text">A syzygy (say “SIZ-uh-jee”) is the moment three bodies in space line up, as the Sun, Moon and Earth do in an eclipse. That’s the idea: everything in line.</p>
     <p class="go"><a class="btn solid" href="start.html">Start an app</a><a class="btn" href="${GITHUB}">View on GitHub</a></p>
   </div>
 </section>`;
@@ -159,11 +159,11 @@ ${STACK.map(scene).join('\n')}
 
 const pageHead = (title, lede, cls = '') => `<header class="page-head ${cls}"><div class="wrap">${sheaf('head-mark')}<h1>${title}</h1><p class="lede">${lede}</p></div></header>`;
 
-export function layersIndexPage(feed, roles) {
-  return `${pageHead('Layers', 'Use one, or use them all. Core, Services and AI build on Foundation. UI stands alone. Apps bring them together.')}
+export function layersIndexPage(feed) {
+  return `${pageHead('Layers', 'Syzygy comes in layers, like floors in a building. Use one, or use them all. Core, Services and AI stand on Foundation, UI stands by itself, and Base is a finished app to start from.')}
 <div class="wrap">
 <ol class="strata">
-${STACK.slice().reverse().map((l) => `<li class="${LAYER_CLASS[l]}"><a href="${layerFile(l)}"><span class="strata-name">${esc(LAYER_LABEL[l])}</span><span class="strata-role">${esc(roles[l])}</span><span class="strata-v">${esc(layerVersion(l, feed))}</span></a></li>`).join('\n')}
+${STACK.slice().reverse().map((l) => `<li class="${LAYER_CLASS[l]}"><a href="${layerFile(l)}"><span class="strata-name">${esc(LAYER_LABEL[l])}</span><span class="strata-role">${esc(LAYER_COPY[l][0])}</span><span class="strata-v">${esc(layerVersion(l, feed))}</span></a></li>`).join('\n')}
 </ol>
 </div>`;
 }
@@ -216,14 +216,14 @@ ${sect('Example apps', 'ecosystem-examples', 'Every layer working together in on
 }
 
 export function examplesPage(examples) {
-  return `${pageHead('Example apps', 'One app per platform, with every layer switched on. Clone it, run it, and read how the pieces connect.')}
+  return `${pageHead('Example apps', 'Small finished apps that show every layer at work, one for each way of building. Copy one, run it and see how the pieces connect.')}
 <div class="wrap"><ul class="pkgs">
 ${examples.map((e) => `<li class="pkg"><h2>${icon(e.platform)}${esc(PLATFORM_LABEL[e.platform])}</h2><p class="pkg-meta"><strong>${esc(e.version)}</strong>${badge(e.name)}</p><p>${esc(e.description)}</p>${codeBlock(`git clone ${e.url}.git`)}${e.demonstrates.length ? `<p class="pkg-dep">Shows ${esc(e.demonstrates.join(', '))}</p>` : ''}<p class="pkg-links"><a href="${esc(e.url)}">Source</a><a href="${esc(e.url)}/releases">Releases</a></p></li>`).join('\n')}
 </ul></div>`;
 }
 
 export function startIndexPage() {
-  return `${pageHead('Start an app', 'Pick your platform. In a few commands you have an app with sign-in, saved sessions, settings and dark mode.')}
+  return `${pageHead('Start an app', 'This part is for developers. Pick how you build, and in a few commands you have a working app with sign-in, settings and dark mode.')}
 <div class="wrap"><ul class="choose">
 ${PLATFORM_ORDER.map((p) => `<li><a href="start-${p}.html">${icon(p)}<span>${esc(PLATFORM_LABEL[p])}</span></a></li>`).join('\n')}
 </ul>
@@ -273,7 +273,7 @@ ${PLATFORM_ORDER.map((p) => `<details><summary>${icon(p)}${esc(PLATFORM_LABEL[p]
 export function apiIndexPage(apis) {
   const layers = STACK.filter((l) => l !== 'base');
   const count = (a) => a.groups.reduce((n, g) => n + g.symbols.length, 0);
-  return `${pageHead('API reference', 'Every public type and function in the 20 libraries, read from the released source.')}
+  return `${pageHead('API reference', 'The full parts list, for developers: every type and function in the 20 libraries, read from the released source.')}
 <div class="wrap">
 <div class="search" role="search"><label for="q">Find a type or function</label><input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="StateStore" data-api-search><ul class="results" aria-live="polite"></ul></div>
 ${table(['Layer', ...PLATFORM_ORDER.map((p) => PLATFORM_LABEL[p])], layers.map((l) => [`<strong>${esc(LAYER_LABEL[l])}</strong>`, ...PLATFORM_ORDER.map((p) => { const a = apis.find((x) => x.layer === l && x.platform === p); return `<a href="${apiFile(a.repo)}">${count(a)} entries</a>`; })]))}
@@ -300,7 +300,7 @@ ${codeBlock(s.signature)}${s.doc ? `<div class="doc">${markdown(s.doc, 5)}</div>
 
 export function docsPage(docLinks) {
   const own = [['start.html', 'Start an app', 'From an empty folder to a signed-in app, on each platform.'], ['migrate.html', 'Move from 3.0.0 to 3.5.0', 'Every breaking change, and what to do about it.'], ['api.html', 'API reference', 'Every public type and function in the 20 libraries.'], ['examples.html', 'Example apps', 'All the layers working together.'], ['release-status.html', 'Release status', 'Current versions on every platform.'], ['ecosystem.html', 'Every repository', 'Versions, registries and build status.']];
-  return `${pageHead('Docs', 'Guides and reference here. Project rules live with the code on GitHub.')}
+  return `${pageHead('Docs', 'Everything a developer needs to use Syzygy. The rules for working on it live with the code on GitHub.')}
 <div class="wrap"><ul class="doc-list">${own.map(([h, t, d]) => `<li><a href="${h}"><strong>${esc(t)}</strong><span>${esc(d)}</span></a></li>`).join('')}</ul>
 <h2>Project standards</h2><ul class="plain">${docLinks.map((d) => `<li>${link(d.url, d.label)}</li>`).join('')}</ul></div>`;
 }
@@ -324,13 +324,13 @@ export const footerHtml = () => `<div class="wrap foot">${mark('foot-mark')}<p>�
 
 export function pageTitle(file, roles) {
   const layer = /^layer-(\w+)\.html$/.exec(file)?.[1];
-  if (layer) return [`${LAYER_LABEL[layer]} layer`, roles[layer]];
+  if (layer) return [`${LAYER_LABEL[layer]} layer`, LAYER_COPY[layer].join(' ')];
   const start = /^start-(\w+)\.html$/.exec(file)?.[1];
   if (start) return [`Start on ${PLATFORM_LABEL[start]}`, `Create a ${PLATFORM_LABEL[start]} app with Syzygy: requirements, setup, sign-in and connecting a server.`];
   const api = /^api-syzygy-(\w+)-(\w+)\.html$/.exec(file);
   if (api) return [`${LAYER_LABEL[api[1]]} API for ${PLATFORM_LABEL[api[2]]}`, `Public API of syzygy-${api[1]}-${api[2]}.`];
   return {
-    'index.html': ['Home', 'Syzygy is an open-source mobile framework for iOS, Android, React Native and Flutter, built to behave the same on all four.'],
+    'index.html': ['Home', 'Free, ready-made parts for building phone apps that work the same on iPhone and Android. For iOS, Android, React Native and Flutter.'],
     'layers.html': ['Layers', 'Foundation, Core, Services, UI, AI and Base: what each Syzygy layer does.'],
     'ecosystem.html': ['Every repository', 'Every Syzygy repository with its version, registry and build status.'],
     'examples.html': ['Example apps', 'One Syzygy example app for each platform, with every layer working together.'],

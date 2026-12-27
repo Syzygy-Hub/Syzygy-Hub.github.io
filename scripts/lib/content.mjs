@@ -1,13 +1,22 @@
 // Written content: layer copy for the home page and the getting-started steps. Versions are never
 // written here; {v} is replaced with the version from the ecosystem feed. The code comes from the
 // libraries' own READMEs, which are compiled against the published packages.
+// Plain words: someone who has never written an app should be able to follow the home page.
 export const LAYER_COPY = {
-  foundation: ['The shared contracts.', 'Storage, networking, sign-in, errors and analytics are defined here once, so every layer above speaks the same language.'],
-  core: ['How an app holds together.', 'Dependency injection, navigation and deep links, state, events, configuration and logging.'],
-  services: ['Everything that touches the outside world.', 'Token refresh that survives going offline, secure storage, WebSockets, push and biometrics.'],
-  ui: ['Components in your colours, or ours.', 'Buttons to bottom sheets, light and dark, with the same names on every platform.'],
-  ai: ['Streaming, tools, and an agent that knows when to stop.', 'Bring any OpenAI-compatible server. Step limits, approval and timeouts are built in.'],
-  base: ['A real app to start from.', 'Sign-in, saved sessions, settings and tests, already wired together. Rename it and build.'],
+  foundation: ['The ground rules.', 'Every part of an app has to agree on the basics: what counts as an error, how things are saved, how to tell the time. Foundation settles that once, so the rest fits together.'],
+  core: ['The nervous system.', 'Tap a button and something should happen. Core carries that message, moves you between screens and remembers where you were.'],
+  services: ['The link to the outside world.', 'Signing in, sending and receiving, notifications, unlocking with a face or a fingerprint. If the signal drops, you stay signed in.'],
+  ui: ['Everything you see and touch.', 'Buttons, forms, menus and messages that are ready to use, in light and dark. They come in our colours, or yours.'],
+  ai: ['A helper inside the app.', 'It can chat, answer questions and get small jobs done. You can make it ask before it acts, and it knows when to stop.'],
+  base: ['An app that already works.', 'Sign-in, settings and dark mode are there from the first minute. Give it your name and build the part that makes it yours.'],
+};
+// Examples of what is inside each layer, for the home page. The layer pages list the real modules.
+export const LAYER_PARTS = {
+  foundation: ['Saving', 'Errors', 'Dates and times', 'Checking forms', 'Being online or not'],
+  core: ['Moving between screens', 'Opening links', 'Remembering', 'Switching features on and off'],
+  services: ['Signing in', 'Sending and receiving', 'Notifications', 'Face and fingerprint', 'Safe storage', 'Crash reports'],
+  ui: ['Buttons', 'Forms', 'Cards', 'Menus', 'Messages', 'Light and dark'],
+  ai: ['Chat', 'Answers from your own documents', 'Jobs with limits', 'Memory'],
 };
 
 export const STATE_CODE = {
