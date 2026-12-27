@@ -314,7 +314,7 @@ export function releaseStatusPage(feed, examples) {
 
 export const notFoundPage = () => `${pageHead('Out of line.', 'There is no page at this address.')}<div class="wrap"><p><a href="index.html">Go to the home page</a> or <a href="docs.html">open the docs</a>.</p></div>`;
 
-const NAV = [['layers.html', 'Layers'], ['start.html', 'Start'], ['docs.html', 'Docs'], ['api.html', 'API'], ['examples.html', 'Examples']];
+const NAV = [['layers.html', 'Layers'], ['start.html', 'Get started'], ['docs.html', 'Docs'], ['api.html', 'API'], ['examples.html', 'Examples']];
 export function navHtml(current) {
   const on = (h) => h === current || (current.startsWith('layer-') && h === 'layers.html') || (current.startsWith('start-') && h === 'start.html') || (current.startsWith('api-') && h === 'api.html') || (['migrate.html', 'ecosystem.html', 'release-status.html'].includes(current) && h === 'docs.html');
   return `<ul>${NAV.map(([href, label]) => `<li><a href="${href}"${on(href) ? ' aria-current="page"' : ''}>${esc(label)}</a></li>`).join('')}<li><a href="${GITHUB}">GitHub</a></li></ul>`;

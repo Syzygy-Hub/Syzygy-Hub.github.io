@@ -102,6 +102,9 @@
   function create(canvas, still) {
     var gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'high-performance' });
     if (!gl) return null;
+    // Without a graphics chip every frame is slow, so the rings are drawn still and only on scroll.
+    var info = gl.getExtension('WEBGL_debug_renderer_info');
+    if (info && /swiftshader|llvmpipe|software/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))) still = true;
     var wide = false;
     try { if (window.matchMedia('(color-gamut: p3)').matches) { gl.drawingBufferColorSpace = 'display-p3'; wide = gl.drawingBufferColorSpace === 'display-p3'; } } catch (e) { /* sRGB */ }
     function sh(type, src) {
@@ -170,6 +173,7 @@
       resize: function () { size(); draw(performance.now()); },
       // Take over from the intro. from: the logo's centre and ring radius in CSS pixels.
       land: function (from, ms) {
+        if (still) { draw(0); return; }
         var m = Math.min(w, h), t1 = 0, x = (from.x - w / 2) / m, y = (h / 2 - from.y) / m, r = from.r / m;
         state.intro = function (now) {
           t1 = t1 || now;
