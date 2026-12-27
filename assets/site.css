@@ -72,8 +72,8 @@ body[data-page="Home"] a { color: inherit; }
 .s-services .scene-in { justify-content: flex-end; }
 .s-ui .scene-in { color: #15121F; justify-content: flex-end; }
 .s-core .btn:hover, .s-services .btn:hover, .s-ui .btn:hover { background: #15121F; border-color: #15121F; color: #fff; }
-.eclipse { min-height: 160svh; }
-.eclipse .scene-in { align-items: center; text-align: center; justify-content: center; padding: 1.2rem 1.25rem 0; }
+.eclipse { min-height: 0; }
+.eclipse .scene-in { align-items: center; text-align: center; justify-content: center; padding: 1.2rem 1.25rem 0; min-height: calc(100svh - var(--foot, 8rem)); min-height: calc(100dvh - var(--foot, 8rem)); } /* the footer shares this screen */
 .eclipse h2 { font-size: clamp(3rem, 13.5vmin, 8rem); }
 .eclipse .text { margin: 1.1rem 0 0; max-width: 17em; }
 .eclipse .go { margin-top: 1.4rem; justify-content: center; }
@@ -210,7 +210,8 @@ input::placeholder { color: var(--soft); opacity: 1; }
   .scene-in, .s-core .scene-in, .s-ui .scene-in, .s-base .scene-in, .s-foundation .scene-in, .s-services .scene-in { justify-content: flex-end; padding: 5rem 1.25rem 2.5rem; }
   .s-foundation .scene-in { justify-content: flex-start; padding-top: 6.5rem; }
   .drift .scene-in { justify-content: center; }
-  .eclipse .scene-in { justify-content: flex-end; padding: 0 1.25rem 3rem; } .eclipse h2 { position: absolute; top: calc(50% - 34vw); left: 0; right: 0; line-height: 1; margin-top: -.5em; font-size: 15vw; } .eclipse .text { font-size: 1.2rem; }
+  .eclipse.scene .scene-in { justify-content: flex-start; padding: 3.6rem 1.25rem 1.4rem; } .eclipse.scene h2 { flex: 1; min-height: 9rem; display: grid; place-content: center; line-height: 1; font-size: min(14vw, 8.4svh); } .eclipse.scene .text { font-size: 1.08rem; line-height: 1.45; max-width: 21em; margin-top: .6rem; } .eclipse.scene .go { margin-top: 1rem; } .eclipse.scene .btn { padding: .75rem 1.2rem; font-size: .98rem; }
+  body[data-page="Home"] .site-footer { padding: 1.1rem 0; font-size: .92rem; } body[data-page="Home"] .foot { gap: .5rem 1rem; } body[data-page="Home"] .foot-mark { display: none; } body[data-page="Home"] .foot p:last-child { gap: .3rem 1.1rem; }
   .scene h2 { font-size: clamp(2.6rem, 15.4vw, 6rem); } .hero h1 { font-size: clamp(3.4rem, 17vw, 6rem); } .drift h2 { font-size: clamp(2.8rem, 13vw, 5rem); }
   .scene .text { margin-top: 1rem; } .mods { margin-top: 1rem; font-size: .925rem; gap: .15rem 1rem; } .go { margin-top: 1.4rem; }
   .proof-grid, .api { grid-template-columns: minmax(0, 1fr); }

@@ -204,7 +204,16 @@
     if (!align) root.classList.add('no-gl');
     var LIGHT = { ui: 1, core: 1, services: 1 };
     var tops = [], frame = 0;
-    function measure() { tops = scenes.map(function (s) { return [s.offsetTop, s.offsetHeight]; }); }
+    var last = document.querySelector('.eclipse'), foot = document.querySelector('.site-footer');
+    function measure() {
+      // The last screen holds the eclipse and the footer, so the eclipse sits in what the footer leaves.
+      if (last && foot) {
+        root.style.setProperty('--foot', foot.offsetHeight + 'px');
+        var tall = window.innerWidth <= 860, room = tall ? last.querySelector('h2') : last.firstElementChild, y = tall ? room.offsetTop : 0; // offsets, as the text may still be moving in
+        if (align) align.eclipse(window.innerWidth / 2, y + room.offsetHeight / 2 + (tall ? 0 : 14), Math.min(window.innerWidth * 0.40, room.offsetHeight * (tall ? 0.46 : 0.425)));
+      }
+      tops = scenes.map(function (s) { return [s.offsetTop, s.offsetHeight]; });
+    }
     function update() {
       frame = 0;
       var y = window.scrollY, vh = window.innerHeight, i = 0;
@@ -213,7 +222,7 @@
       var a = i, b = i, t = 0, next = tops[i + 1];
       if (next && y + vh > next[0]) { b = i + 1; t = (y + vh - next[0]) / vh; }
       else if (i > 0 && y < tops[i][0]) { a = i - 1; b = i; t = (y + vh - tops[i][0]) / vh; }
-      var edge = Math.min(1, Math.max(0, t));
+      var edge = t > 0.996 ? 1 : Math.max(0, t);
       t = Math.min(1, Math.max(0, (t - 0.12) / 0.76));
       if (reduce) t = t < 0.5 ? 0 : 1;
       if (align) align.set(scenes[a].dataset.scene, scenes[b].dataset.scene, t, edge);
@@ -227,6 +236,7 @@
     window.addEventListener('scroll', request, { passive: true });
     window.addEventListener('resize', function () { measure(); if (align) align.resize(); request(); });
     window.addEventListener('load', function () { measure(); request(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { measure(); request(); });
     if (align) {
       window.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') align.mouse(e.clientX / window.innerWidth * 2 - 1, 1 - e.clientY / window.innerHeight * 2); }, { passive: true });
       var covered = false;
@@ -253,7 +263,6 @@
         return { lo: s.offsetTop, hi: s.offsetTop + s.offsetHeight - vh, pinned: s.firstElementChild.offsetHeight <= vh * 1.06 };
       });
       if (proof) list.push(window.SectionStops.around(proof, 0));
-      list.push({ lo: 1e9, hi: 1e9 }); // the footer
       return list.sort(function (a, b) { return a.lo - b.lo; });
     }, function () { return root.classList.contains('intro-pending'); });
   }
