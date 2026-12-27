@@ -123,6 +123,7 @@ export function homePage(feed, apis) {
   };
   return `${intro()}
 <canvas class="sky" aria-hidden="true"></canvas>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Syzygy", "description": "Syzygy is a free, open-source mobile framework for iOS, Android, React Native and Flutter: 20 libraries that behave the same on all four platforms, with app templates and example apps.", "url": "https://syzygy-hub.github.io/", "codeRepository": "https://github.com/Syzygy-Hub", "programmingLanguage": ["Swift", "Kotlin", "TypeScript", "Dart"], "runtimePlatform": ["iOS", "Android", "React Native", "Flutter"], "version": "3.5.0", "license": "https://opensource.org/license/mit", "author": {"@type": "Person", "@id": "https://aks5686.github.io/#me", "name": "Ayush Kumar Sethi", "url": "https://aks5686.github.io"}}</script>
 <section class="scene hero" data-scene="hero">
   <div class="scene-in">
     <h1>Everything lines up.</h1>
