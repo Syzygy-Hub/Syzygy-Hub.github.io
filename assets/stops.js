@@ -7,7 +7,7 @@
 // This script moves the page from one stop to the next, so the pace is the same with a finger, a
 // mouse, a trackpad or the keyboard. Inside long sections a finger scrolls the page natively, and
 // the browser's own scroll snapping keeps it from resting between two stops.
-window.SectionStops = function (list, busy) {
+window.SectionStops = function (list, busy, pace) {
   var root = document.documentElement, clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
   var max = function () { return root.scrollHeight - innerHeight; };
   function stops() { var m = max(); return list().map(function (s) { var lo = clamp(Math.round(s.lo), 0, m); return { lo: lo, hi: clamp(Math.round(s.hi), lo, m), pinned: s.pinned }; }); }
@@ -29,7 +29,7 @@ window.SectionStops = function (list, busy) {
   }
 
   // ---- Moving ----
-  var PACE = 1.55; // seconds to cross one screen
+  var PACE = pace || 1.55; // seconds to cross one screen
   var raf = 0, last = 0, glide = null, target = null, speed = 14, rest = 0, way = 1, seen = scrollY;
   var put = function (y) { seen = y; scrollTo({ top: y, behavior: 'instant' }); };
   function frame(now) {
@@ -47,7 +47,7 @@ window.SectionStops = function (list, busy) {
   }
   function run() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
   function halt() { if (glide) snap(true); glide = null; target = null; }
-  function go(to, from, end) { target = null; from = from === undefined ? scrollY : from; if (Math.abs(to - from) < 2) { put(to); return; } glide = { from: from, to: to, end: end, t: 0, time: clamp(PACE * (0.35 + 0.65 * Math.abs(to - from) / innerHeight), 0.6, 2) }; snap(false); run(); }
+  function go(to, from, end) { target = null; from = from === undefined ? scrollY : from; if (Math.abs(to - from) < 2) { put(to); return; } glide = { from: from, to: to, end: end, t: 0, time: clamp(PACE * (0.35 + 0.65 * Math.abs(to - from) / innerHeight), 0.5, 2) }; snap(false); run(); }
   // Where am I: inside a stop, or between two?
   function where(y) { var s = marks || stops(), i = 0; while (i < s.length - 1 && y >= s[i + 1].lo - 1) i += 1; return { s: s, i: i, at: y <= s[i].hi + 1 ? s[i] : null }; }
   // On to the next stop in this direction. Returns false at either end of the page.

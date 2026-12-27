@@ -264,7 +264,7 @@
       });
       if (proof) list.push(window.SectionStops.around(proof, 0));
       return list.sort(function (a, b) { return a.lo - b.lo; });
-    }, function () { return root.classList.contains('intro-pending'); });
+    }, function () { return root.classList.contains('intro-pending'); }, 1.15); // a whole screen travels here, so it needs less time to feel like the portfolio
   }
 
   // ---- Reading pages ----

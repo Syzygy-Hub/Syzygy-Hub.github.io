@@ -89,12 +89,12 @@ body[data-page="Home"] a { color: inherit; }
 body[data-page="Home"] .site-footer { position: relative; z-index: 2; background: #07050E; border-color: #211C36; color: #CFC9E6; }
 
 /* Text arrives as its scene does. */
-.js .scene-in > * { opacity: 0; transform: translateY(2.2rem); transition: opacity .7s var(--ease), transform .9s var(--ease); }
+.js .scene-in > * { opacity: 0; transform: translateY(1.6rem); transition: opacity .45s var(--ease), transform .55s var(--ease); }
 .js .scene.in .scene-in > * { opacity: 1; transform: none; }
-.js .scene.in .scene-in > :nth-child(2) { transition-delay: .07s; }
-.js .scene.in .scene-in > :nth-child(3) { transition-delay: .14s; }
-.js .scene.in .scene-in > :nth-child(4) { transition-delay: .2s; }
-.js .scene.in .scene-in > :nth-child(5) { transition-delay: .26s; }
+.js .scene.in .scene-in > :nth-child(2) { transition-delay: .04s; }
+.js .scene.in .scene-in > :nth-child(3) { transition-delay: .08s; }
+.js .scene.in .scene-in > :nth-child(4) { transition-delay: .12s; }
+.js .scene.in .scene-in > :nth-child(5) { transition-delay: .16s; }
 
 /* Tabs */
 .tablist { display: flex; flex-wrap: wrap; gap: .2rem 1.5rem; margin-bottom: 1rem; }
@@ -215,6 +215,8 @@ input::placeholder { color: var(--soft); opacity: 1; }
   .scene h2 { font-size: clamp(2.6rem, 15.4vw, 6rem); } .hero h1 { font-size: clamp(3.4rem, 17vw, 6rem); } .drift h2 { font-size: clamp(2.8rem, 13vw, 5rem); }
   .scene .text { margin-top: 1rem; } .mods { margin-top: 1rem; font-size: .925rem; gap: .15rem 1rem; } .go { margin-top: 1.4rem; }
   .proof-grid, .api { grid-template-columns: minmax(0, 1fr); }
+  .proof { padding: 4.4rem 0 .8rem; } .proof-grid { gap: .9rem; } .proof h2 { font-size: min(10vw, 5.6svh); } .proof .text { font-size: min(1rem, 2.2svh); line-height: 1.45; margin-top: .6rem; }
+  .proof .tablist { margin-bottom: .5rem; gap: .2rem 1.1rem; } .proof .tablist button { font-size: .95rem; padding: .3rem 0; } .proof .code { min-height: 0; margin: 0; font-size: min(.82rem, 1.75svh); } .proof .code pre { padding: .8rem .9rem; line-height: 1.5; }
   .strata a, .doc-list a { grid-template-columns: 1fr auto; } .strata-role { grid-row: 2; grid-column: 1 / -1; } .doc-list a { grid-template-columns: 1fr; }
   .choose { grid-template-columns: 1fr 1fr; }
   .api-nav { position: static; max-height: none; } .api-toc { display: none; }
