@@ -98,6 +98,7 @@ data/                    API reference and 3.5.0 changes, from the released sour
 assets/site.css          both moods: the home scenes and the reading pages (light and dark)
 assets/site.js           intro, scroll scenes, menu, tabs, search
 assets/align.js          the three rings (WebGL)
+assets/stops.js          each scroll on the home page stops at the next section (same file as in the portfolio)
 assets/og.jpg            social preview image
 .github/workflows/       Pages build and deploy
 dist/                    generated site (not committed)

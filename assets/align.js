@@ -128,9 +128,9 @@
       canvas.width = Math.max(1, Math.round(w * scale)); canvas.height = Math.max(1, Math.round(h * scale));
       gl.viewport(0, 0, canvas.width, canvas.height);
     }
-    function layout(s) { return w / h > 0.95 ? s.wide : s.tall; }
+    function layout(s) { return s.placed || (w / h > 0.95 ? s.wide : s.tall); }
     // Wide layouts are written for 16:10; pull the rings in on squarer screens.
-    function fit(r) { var k = w / h > 0.95 ? Math.min(1, (w / h) / 1.6) : 1; return [r[0] * k, r[1], r[2] * Math.max(0.82, k), r[3] * Math.max(0.82, k)]; }
+    function fit(r) { if (r.fixed) return r; var k = w / h > 0.95 ? Math.min(1, (w / h) / 1.6) : 1; return [r[0] * k, r[1], r[2] * Math.max(0.82, k), r[3] * Math.max(0.82, k)]; }
 
     function draw(now) {
       var A = SCENES[state.a], B = SCENES[state.b], t = state.t;
@@ -179,6 +179,8 @@
         };
         draw(performance.now());
       },
+      // Put the eclipse where the page leaves room for it. Centre and radius in CSS pixels.
+      eclipse: function (x, y, r) { var m = Math.min(w, h), e = [(x - w / 2) / m, (h / 2 - y) / m, r / m, 0.02]; e.fixed = true; SCENES.eclipse.placed = [e, e, e]; },
       settle: function () { state.intro = null; },
       // Centre, radius and spacing of the hero rings in CSS pixels, for the intro hand-over.
       heroRing: function () { var r = fit(layout(SCENES.hero)[1]), m = Math.min(w, h); return { x: w / 2 + r[0] * m, y: h / 2 - r[1] * m, r: r[2] * m }; }
