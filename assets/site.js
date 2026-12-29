@@ -33,7 +33,10 @@
   if (playIntro) {
     root.classList.add('intro-pending');
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; // start at the top
-    window.scrollTo(0, 0);
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search); // or Safari jumps to that section mid-intro
+    // The page stays at the top until the intro ends, whatever tries to move it.
+    var hold = function () { if (!root.classList.contains('intro-pending')) { removeEventListener('scroll', hold); return; } if (window.scrollY) window.scrollTo({ top: 0, behavior: 'instant' }); };
+    hold(); addEventListener('scroll', hold); addEventListener('load', hold, { once: true });
   }
 
   // Stage durations in milliseconds. Total: 200 + 1400 + 1200 + 1000 + 700 + 500 + 1200 + 2200 = 8400.
@@ -253,20 +256,6 @@
     return function () { update(); };
   }
 
-  // ---- Where the home page rests (stops.js) ----
-  function setupStops() {
-    if (reduce || !window.SectionStops) return;
-    var scenes = Array.prototype.slice.call(document.querySelectorAll('[data-scene]')), proof = document.querySelector('.proof');
-    window.SectionStops(function () {
-      var vh = window.innerHeight, list = scenes.map(function (s) {
-        // A scene that fits holds still for a while before the next one moves in; a taller one scrolls.
-        return { lo: s.offsetTop, hi: s.offsetTop + s.offsetHeight - vh, pinned: s.firstElementChild.offsetHeight <= vh * 1.06 };
-      });
-      if (proof) list.push(window.SectionStops.around(proof, 0));
-      return list.sort(function (a, b) { return a.lo - b.lo; });
-    }, function () { return root.classList.contains('intro-pending'); }, 1.15); // a whole screen travels here, so it needs less time to feel like the portfolio
-  }
-
   // ---- Reading pages ----
   function setupMenu() {
     var header = document.querySelector('.site-header'), b = document.querySelector('.menu');
@@ -346,13 +335,9 @@
 
   function home() {
     var show = setupScenes();
-    setupStops();
     if (playIntro) runIntro(show || function () {}); else if (show) show();
   }
   if (isHome) {
-    var stops = document.createElement('script');
-    stops.src = 'stops.js'; stops.async = false;
-    document.head.appendChild(stops);
     var lib = document.createElement('script');
     lib.src = 'align.js'; lib.async = false;
     lib.onload = lib.onerror = function () { onReady(home); };
