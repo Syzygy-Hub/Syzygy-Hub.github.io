@@ -100,7 +100,7 @@
       timers.forEach(clearTimeout);
       overlay.getAnimations({ subtree: true }).forEach(function (a) { a.cancel(); });
       if (align) { align.settle(); align.start(); }
-      root.classList.remove('intro-pending', 'intro-landing');
+      root.classList.remove('intro-pending', 'intro-lift', 'intro-landing');
       if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
       root.style.overflow = prevHtmlOverflow;
       document.body.style.overflow = prevBodyOverflow;
@@ -180,6 +180,7 @@
     // swap cannot be seen; then the rings grow into the hero while they loosen into strands.
     timers.push(setTimeout(function () {
       if (finished) return;
+      root.classList.add('intro-lift'); // the page itself stays hidden until the rings have settled
       var from = logoWrap.getBoundingClientRect();
       anim(tag, [{ opacity: 1 }, { opacity: 0 }], 0, 350);
       if (align && from.width) {
