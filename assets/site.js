@@ -52,7 +52,7 @@
   // The timeline starts after the fonts (at most FONT_WAIT) and one frame (at most FRAME_WAIT).
   // The failsafe shows the site FAILSAFE_MARGIN after the latest possible end, and is re-armed
   // when the timeline actually starts, so it can never cut the intro short.
-  var FONT_WAIT = 400;
+  var FONT_WAIT = 1200;
   var FRAME_WAIT = 60;
   var FAILSAFE_MARGIN = 1000;
   var FAILSAFE = FONT_WAIT + FRAME_WAIT + TOTAL + FAILSAFE_MARGIN;
@@ -100,17 +100,21 @@
       timers.forEach(clearTimeout);
       overlay.getAnimations({ subtree: true }).forEach(function (a) { a.cancel(); });
       if (align) { align.settle(); align.start(); }
-      root.classList.remove('intro-pending', 'intro-landing');
+      root.classList.remove('intro-pending', 'intro-lift', 'intro-landing');
       if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
       root.style.overflow = prevHtmlOverflow;
       document.body.style.overflow = prevBodyOverflow;
       done();
     }
 
-    // Start the timeline once the web fonts are ready (at most 400 ms) and the overlay has been
+    // Start the timeline once the web fonts are ready (at most FONT_WAIT) and the overlay has been
     // laid out, so the measurements below use the final wordmark and tagline widths. The overlay
     // already shows the plain page background while it waits, which is stage 1.
-    var fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+    // The font list itself loads without holding up the page, so wait for that first.
+    var list = document.getElementById('fonts');
+    var fontsReady = !document.fonts || !document.fonts.load ? Promise.resolve() : new Promise(function (resolve) {
+      if (!list || list.rel === 'stylesheet') resolve(); else { list.addEventListener('load', function () { setTimeout(resolve, 0); }); list.addEventListener('error', resolve); }
+    }).then(function () { return Promise.all([document.fonts.load('800 40px Sora', 'Syzygy'), document.fonts.load('500 16px Sora', 'Engineering')]); }).catch(function () {});
     var started = false;
     function go() {
       if (started || finished) return;
@@ -176,6 +180,7 @@
     // swap cannot be seen; then the rings grow into the hero while they loosen into strands.
     timers.push(setTimeout(function () {
       if (finished) return;
+      root.classList.add('intro-lift'); // the headline is out of sight until the rings have settled
       var from = logoWrap.getBoundingClientRect();
       anim(tag, [{ opacity: 1 }, { opacity: 0 }], 0, 350);
       if (align && from.width) {
