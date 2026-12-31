@@ -11,14 +11,15 @@ import { parseManifest } from './lib/manifest.mjs';
 import { esc } from './lib/html.mjs';
 import {
   homePage, layersIndexPage, layerPage, ecosystemPage, examplesPage, docsPage, startIndexPage, startPage,
-  migratePage, apiIndexPage, apiPage, apiFile, notFoundPage, footerHtml, PLATFORM_ORDER,
+  migratePage, upgradePage, currentVersion, apiIndexPage, apiPage, apiFile, notFoundPage, footerHtml, PLATFORM_ORDER,
   releaseStatusPage, navHtml, pageTitle, flattenFeed, layerFile, LAYER_ORDER,
 } from './lib/pages.mjs';
 
-const HUB_RAW = 'https://raw.githubusercontent.com/Syzygy-Hub/.github/main/';
+const HUB_RAW = process.env.HUB_RAW ?? 'https://raw.githubusercontent.com/Syzygy-Hub/.github/main/';
 const HUB_BLOB = 'https://github.com/Syzygy-Hub/.github/blob/main/';
 const FEED_URL = process.env.FEED_URL ?? `${HUB_RAW}ecosystem/feed.json`;
 const SCHEMA_URL = process.env.SCHEMA_URL ?? `${HUB_RAW}engineering/schema/ecosystem-feed.schema.json`;
+const UPGRADE_URL = `${HUB_RAW}docs/upgrade-3.5.7.md`;
 const ARCH_URL = process.env.ARCH_URL ?? `${HUB_RAW}engineering/architecture/syzygy-ecosystem.md`;
 
 // Hub documents linked from the Docs page. Each path is checked against the Hub at build time.
@@ -26,6 +27,7 @@ const SITE = 'https://syzygy-hub.github.io/';
 const DOC_PATHS = [
   ['Contributing', 'CONTRIBUTING.md'],
   ['Security policy', 'SECURITY.md'],
+  ['Maintenance policy', 'docs/maintenance-policy.md'],
   ['Code of conduct', 'CODE_OF_CONDUCT.md'],
   ['Release standard', 'engineering/standards/release-standard.md'],
   ['Changelog standard', 'engineering/standards/changelog-standard.md'],
@@ -130,6 +132,8 @@ async function main() {
   const docs = await checkDocs();
   const apis = await loadApis(feed);
   const changes = await loadChanges();
+  const upgrade = await fetchText(UPGRADE_URL, 'upgrade note');
+  if (!upgrade.includes('\n# ')) throw new Error('the upgrade note has no title');
   const reference = apis.map((a) => ({ api: a, ...apiPage(a, apis) }));
   const pages = [
     ['index.html', homePage(feed, apis)],
@@ -139,6 +143,7 @@ async function main() {
     ['examples.html', examplesPage(examples)],
     ['start.html', startIndexPage()],
     ...PLATFORM_ORDER.map((p) => [`start-${p}.html`, startPage(p, feed)]),
+    ['upgrade.html', upgradePage(upgrade)],
     ['migrate.html', migratePage(changes)],
     ['api.html', apiIndexPage(apis)],
     ...reference.map((r) => [apiFile(r.api.repo), r.html]),
@@ -176,6 +181,10 @@ async function main() {
   for (const asset of assets) {
     await copyFile(path.join(root, 'assets', asset), path.join(outDir, asset));
   }
+
+  // The page for AI tools names the current version too.
+  const llms = path.join(outDir, 'llms.txt');
+  await writeFile(llms, (await readFile(llms, 'utf8')).replaceAll('{v}', currentVersion(feed)));
 
   const repoCount = flattenFeed(feed).length;
   console.log(`feed: ${repoCount} entries (schema ${feed.schema})`);

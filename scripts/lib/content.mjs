@@ -7,8 +7,8 @@ export const LAYER_COPY = {
   core: ['The nervous system.', 'Tap a button and something should happen. Core carries that message, moves you between screens and remembers where you were.'],
   services: ['The link to the outside world.', 'Signing in, sending and receiving, notifications, unlocking with a face or a fingerprint. If the signal drops, you stay signed in.'],
   ui: ['Everything you see and touch.', 'Buttons, forms, menus and messages that are ready to use, in light and dark. They come in our colours, or yours.'],
-  ai: ['A helper inside the app.', 'It can chat, answer questions and get small jobs done. You can make it ask before it acts, and it knows when to stop.'],
-  base: ['An app that already works.', 'Sign-in, settings and dark mode are there from the first minute. Give it your name and build the part that makes it yours.'],
+  ai: ['A helper inside the app.', 'It can chat, answer questions and get small jobs done. You can make it ask before it acts, and it knows when to stop. A demo version works with no account and no key.'],
+  base: ['A clean place to start.', 'A new app with every layer already connected and nothing in your way. Give it your name and build the part that makes it yours.'],
 };
 // Examples of what is inside each layer, for the home page. The layer pages list the real modules.
 export const LAYER_PARTS = {
@@ -58,11 +58,11 @@ cd syzygy-base-${p}
 
 export const START = {
   ios: {
-    lead: 'From an empty folder to a signed-in SwiftUI app.',
+    lead: 'From an empty folder to your own SwiftUI app.',
     needs: ['A Mac with Xcode 16 or later', 'iOS 17 or later on the simulator or device'],
     clone: clone('ios'),
     run: ['open MyApp.xcodeproj', 'Xcode fetches the packages. Choose a simulator and press <strong>Run</strong>. To use a real iPhone, pick your team under Signing &amp; Capabilities first.'],
-    server: ['Set <code>apiBaseURL</code> in <code>App/AppConfig.swift</code>. Debug builds use <code>dev</code> and release builds use <code>prod</code>. Use https.', ''],
+    server: ['Set <code>apiBaseURL</code> in <code>AppConfig.swift</code>, in the <code>App</code> folder. Debug builds use <code>dev</code> and release builds use <code>prod</code>. Use https.', ''],
     add: ['Package.swift', `dependencies: [
     .package(url: "https://github.com/Syzygy-Hub/syzygy-core-ios", from: "{v}"),
     .package(url: "https://github.com/Syzygy-Hub/syzygy-services-ios", from: "{v}")
@@ -83,7 +83,7 @@ func makeGreeter() async throws -> Greeter {
 }`,
   },
   android: {
-    lead: 'From an empty folder to a signed-in Jetpack Compose app.',
+    lead: 'From an empty folder to your own Jetpack Compose app.',
     needs: ['JDK 17 or later', 'An Android Studio version that supports Android Gradle Plugin 9.3, with Android SDK 37.1', 'Android 10 (API 29) or later on the device'],
     clone: clone('android'),
     run: ['./gradlew installDebug', 'With a device or emulator connected, this builds and installs the debug app. You can also open the folder in Android Studio and run the <code>debug</code> variant.'],
@@ -109,8 +109,8 @@ suspend fun dependencyInjection() {
 }`,
   },
   rn: {
-    lead: 'From an empty folder to a signed-in TypeScript app on both stores’ platforms.',
-    needs: ['Node.js 22.11 or later', 'Xcode and Ruby with Bundler for iOS', 'Android Studio with JDK 17 or later for Android'],
+    lead: 'From an empty folder to your own TypeScript app on both stores’ platforms.',
+    needs: ['Node.js 22.13 or later', 'Xcode and Ruby with Bundler for iOS 17 and up', 'Android Studio with JDK 21 or later for Android 10 (API 29) and up'],
     clone: clone('rn'),
     run: ['npm run ios\nnpm run android', 'The first run installs the packages, gems and pods, so it takes a few minutes.'],
     server: ['Set the addresses in <code>src/config/environment.ts</code>. Debug builds use <code>development</code> and release builds use <code>production</code>. Use https.', ''],
@@ -125,8 +125,8 @@ const screenScope = container.createChildContainer();
 const client = screenScope.resolve<{ url: string }>('client');`,
   },
   flutter: {
-    lead: 'From an empty folder to a signed-in Flutter app on iOS and Android.',
-    needs: ['Flutter 3.35 or later', 'Xcode 16 or later for iOS 15 and up', 'Android Studio for Android 7 (API 24) and up'],
+    lead: 'From an empty folder to your own Flutter app on iOS and Android.',
+    needs: ['Flutter 3.44 or later', 'Xcode 16 or later for iOS 17 and up', 'Android Studio for Android 10 (API 29) and up'],
     clone: clone('flutter'),
     run: ['flutter pub get\nflutter run --dart-define-from-file=config/dev.json', 'Start a simulator or connect a device first.'],
     server: ['Set <code>API_BASE_URL</code> in <code>config/dev.json</code> and <code>config/prod.json</code>, then pass the matching file when you run or build. Use https.', 'flutter build appbundle --dart-define-from-file=config/prod.json'],
@@ -156,6 +156,14 @@ void main() {
   container.resolve<Greeter>().greet('Syzygy');
 }`,
   },
+};
+
+// How to run the example app, for people who want to see a finished one first.
+export const EXAMPLE_RUN = {
+  ios: ['open SyzygyExample.xcodeproj', 'Run the <code>SyzygyExample</code> scheme on a simulator.'],
+  android: ['./gradlew installDebug', 'With a device or emulator connected, this installs the app.'],
+  rn: ['npm install\nbundle install && (cd ios && bundle exec pod install)\nnpx react-native run-ios\nnpx react-native run-android', 'The first run takes a few minutes.'],
+  flutter: ['flutter pub get\nflutter run --dart-define-from-file=config/dev.json', 'Start a simulator or connect a device first.'],
 };
 
 // The migration page opens with these; the full lists are the changelogs themselves.

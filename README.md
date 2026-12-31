@@ -13,9 +13,9 @@ The website for the Syzygy ecosystem: what Syzygy is, its six layers, the reposi
 
 - **Home:** the intro, then one scene per layer. Three rings drawn with WebGL (`assets/align.js`) move and realign as you scroll, and end in an eclipse.
 - **Layers:** an index, and one page per layer with its package for each platform: version, install line, CI status, API, source and changes.
-- **Start:** one page per platform, from an empty folder to a signed-in app.
+- **Start:** one page per platform, from an empty folder to your own app, and how to run the example app.
 - **API:** the public API of all 20 libraries, with search.
-- **Docs:** the guides, the migration guide from 3.0.0 to 3.5.0, and links to the Hub's standards.
+- **Docs:** the guides, the upgrade note from the Hub, the migration guide from 3.0.0 to 3.5.0, and links to the Hub's standards.
 - **Examples, repositories and release status:** versions and CI status for everything in the feed.
 
 The site is static and works without JavaScript or WebGL. The intro plays to the end on the first visit and on every refresh. The intro and movement are off when the reader prefers reduced motion.
@@ -29,6 +29,7 @@ Versions, repositories and layer purposes are read at build time and never typed
 | Ecosystem feed | `https://raw.githubusercontent.com/Syzygy-Hub/.github/main/ecosystem/feed.json` | Layers, platforms, repositories, versions, types, statuses, dependency constraints and links |
 | Feed schema | `https://raw.githubusercontent.com/Syzygy-Hub/.github/main/engineering/schema/ecosystem-feed.schema.json` | Validating the feed before anything is built |
 | Hub architecture doc | `https://raw.githubusercontent.com/Syzygy-Hub/.github/main/engineering/architecture/syzygy-ecosystem.md` | The purpose text of each layer (the line starting `- **Role**:` under each layer heading) |
+| Hub upgrade note | `https://raw.githubusercontent.com/Syzygy-Hub/.github/main/docs/upgrade-3.5.7.md` | The upgrade page |
 | Example manifests | `https://raw.githubusercontent.com/Syzygy-Hub/syzygy-example-{platform}/main/syzygy.yml` | Example version, description and what each demonstrates |
 
 Two sources are committed in this repository, because they come from the released source code:
@@ -46,11 +47,11 @@ node scripts/extract-api.mjs /path/to/Syzygy
 
 The example repository names are built from the platform values in the feed. The examples are not listed in the feed itself.
 
-The Docs page lists eight Hub document paths, and the build checks that each exists before it writes any page. The brand banner and icons come from the Hub's `brand/assets` folder through raw URLs.
+The Docs page lists nine Hub document paths, and the build checks that each exists before it writes any page. The brand banner and icons come from the Hub's `brand/assets` folder through raw URLs.
 
 The build fails, and writes nothing, when:
 
-- the feed, its schema or the architecture doc cannot be fetched;
+- the feed, its schema, the architecture doc or the upgrade note cannot be fetched;
 - the feed does not match the schema;
 - a layer has no purpose text in the architecture doc;
 - an example manifest cannot be fetched or has no version;
@@ -67,6 +68,8 @@ node scripts/build.mjs
 ```
 
 To preview the output, serve `dist/` with any static server, for example `npx serve dist`.
+
+To build against a local copy of the Hub, serve it and pass its address: `HUB_RAW=http://127.0.0.1:8000/ node scripts/build.mjs`.
 
 To check the failure paths without changing the real feed, point the build at other sources:
 
