@@ -90,8 +90,8 @@
     var ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
     // fill 'both' only for an element's first animation; later stages use 'forwards' so their
     // starting keyframe does not override the earlier stages while they wait for their delay.
-    function anim(el, frames, delay, duration, fill) {
-      return el.animate(frames, { delay: delay, duration: duration, easing: ease, fill: fill || 'both' });
+    function anim(el, frames, delay, duration, fill, curve) {
+      return el.animate(frames, { delay: delay, duration: duration, easing: curve || ease, fill: fill || 'both' });
     }
 
     function finish() {
@@ -144,20 +144,22 @@
     // Stage 2: three soft points of light, spread apart, one per ring colour.
     // Stage 3: they sharpen into clear rings. Stage 4: they move together into the logo.
     var spread = [-1, 0, 1];
+    // The light itself is a soft disc inside each ring: a blurred outline alone is too faint to see.
+    var form = 'cubic-bezier(0.5, 0, 0.2, 1)';
     Array.prototype.forEach.call(rings, function (ring, i) {
+      var light = ring.querySelector('.intro-glow');
+      anim(light, [{ opacity: 1 }, { opacity: 0 }], START.sharpen, T.sharpen * 0.85, 'both', form);
       var dx = spread[i] * 85; // percent of the logo width
-      anim(ring, [
-        { opacity: 0, transform: 'translate(' + dx + '%, 0) scale(0.35)', filter: 'blur(22px)' },
-        { opacity: 1, transform: 'translate(' + dx + '%, 0) scale(0.45)', filter: 'blur(18px)' },
-      ], START.glow + i * 90, T.glow - 180);
-      anim(ring, [
-        { opacity: 1, transform: 'translate(' + dx + '%, 0) scale(0.45)', filter: 'blur(18px)' },
-        { opacity: 1, transform: 'translate(' + dx + '%, 0) scale(1)', filter: 'blur(0px)' },
-      ], START.sharpen, T.sharpen, 'forwards');
-      anim(ring, [
-        { opacity: 1, transform: 'translate(' + dx + '%, 0) scale(1)', filter: 'blur(0px)' },
-        { opacity: 1, transform: 'translate(0, 0) scale(1)', filter: 'blur(0px)' },
-      ], START.converge, T.converge, 'forwards');
+      // One animation for all three stages: Safari on a Mac draws nothing while several are stacked on a ring.
+      var from = START.glow + i * 90, span = START.slide - from, at = function (t) { return (t - from) / span; };
+      var apart = 'translate(' + dx + '%, 0) scale(';
+      ring.animate([
+        { offset: 0, opacity: 0, transform: apart + '0.3)', filter: 'blur(16px)', easing: ease },
+        { offset: at(START.sharpen - 90), opacity: 1, transform: apart + '0.45)', filter: 'blur(11px)', easing: 'linear' },
+        { offset: at(START.sharpen), opacity: 1, transform: apart + '0.45)', filter: 'blur(11px)', easing: form },
+        { offset: at(START.converge), opacity: 1, transform: apart + '1)', filter: 'blur(0px)', easing: ease },
+        { offset: 1, opacity: 1, transform: 'translate(0%, 0) scale(1)', filter: 'blur(0px)' },
+      ], { delay: from, duration: span, fill: 'both' });
     });
 
     // Stage 5: the logo slides left and the wordmark appears beside it.
@@ -201,6 +203,51 @@
     }
   }
 
+
+  // ---- Coming to rest ----
+  // Scrolling is never held or steered. Only when it has stopped with two screens sharing the view does
+  // the page finish the move, the way you were going; any touch, wheel or key takes over.
+  function rest() {
+    var parts = Array.prototype.slice.call(document.querySelectorAll('.scene, .proof'));
+    var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
+    var last = window.scrollY, lastAt = 0, speed = 0, touched = false, way = 1, timer = 0, glide = 0, down = false;
+    function stop() { if (glide) cancelAnimationFrame(glide); glide = 0; clearTimeout(timer); }
+    function wait() { clearTimeout(timer); timer = setTimeout(function () { speed = 0; settle(window.scrollY); }, 130); }
+    // `end` is where the page has stopped, or where a swipe is about to run out.
+    function settle(end) {
+      if (down || glide || root.classList.contains('intro-pending')) return;
+      var y = window.scrollY, vh = window.innerHeight, p = parts.map(function (e) { var t = e.getBoundingClientRect().top + y; return [t, t + Math.max(0, e.offsetHeight - vh)]; }), i = 0;
+      p[p.length - 1][1] = 1e9;
+      while (i < p.length - 1 && end > p[i][1] + 2) i += 1;
+      if (!i || end >= p[i][0] - 2) return;
+      var a = p[i - 1][1], b = p[i][0], done = (end - a) / (b - a), to = Math.round(way > 0 ? (done > 0.1 ? b : a) : (done < 0.9 ? a : b));
+      var d = to - y, v = d * speed > 0 ? speed : 0, t0 = 0;
+      // It sets off at the speed the page already has and slows into place, so a swipe stays one movement.
+      var ms = clamp(360 + Math.abs(d) * 0.5, 400, 800), push = clamp(v * ms / d, 0, 2.6);
+      if (!d) return;
+      clearTimeout(timer);
+      (function step(t) {
+        if (t) {
+          t0 = t0 || t; var k = clamp((t - t0) / ms, 0, 1), ahead = k * k * (3 - 2 * k) + push * k * (1 - k) * (1 - k);
+          window.scrollTo({ top: y + d * ahead, behavior: 'instant' }); if (k >= 1) { glide = 0; return; }
+        }
+        glide = requestAnimationFrame(step);
+      })(0);
+    }
+    window.addEventListener('scroll', function () {
+      var y = window.scrollY, now = performance.now(), gone = now - lastAt;
+      if (!glide) {
+        if (Math.abs(y - last) > 0.5) way = y > last ? 1 : -1;
+        if (gone > 4) speed = gone < 100 ? speed * 0.5 + (y - last) / gone * 0.5 : 0;
+        wait(); if (touched && !down && speed && Math.abs(speed) < 1.3) settle(y + speed * 480);
+      }
+      last = y; lastAt = now;
+    }, { passive: true });
+    ['wheel', 'keydown', 'mousedown'].forEach(function (n) { window.addEventListener(n, function () { touched = false; stop(); }, { passive: true }); });
+    window.addEventListener('mousedown', function () { down = true; }); window.addEventListener('mouseup', function () { down = false; wait(); });
+    window.addEventListener('touchstart', function () { down = touched = true; stop(); }, { passive: true });
+    ['touchend', 'touchcancel'].forEach(function (n) { window.addEventListener(n, function (e) { if (!e.touches.length) { down = false; wait(); } }, { passive: true }); });
+  }
 
   // ---- Home scenes ----
   var align = null;
@@ -258,6 +305,7 @@
       run();
     }
     measure();
+    if (!reduce) rest();
     return function () { update(); };
   }
 

@@ -79,7 +79,7 @@ export const mark = (cls) => `<svg class="${cls}" viewBox="66 132 380 248" aria-
 
 // The home intro. site.js plays it once per session, then hands the rings to the hero.
 function intro() {
-  const rings = RINGS.map((r, i) => `<svg class="intro-ring ring-${i + 1}" viewBox="0 0 512 512" focusable="false">${ring(r)}</svg>`).join('');
+  const rings = RINGS.map((r, i) => `<svg class="intro-ring ring-${i + 1}" viewBox="0 0 512 512" focusable="false"><radialGradient id="glow-${i + 1}"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".2" stop-color="${r.stroke}"/><stop offset=".6" stop-color="${r.stroke}" stop-opacity=".6"/><stop offset="1" stop-color="${r.stroke}" stop-opacity="0"/></radialGradient><circle class="intro-glow" cx="${r.cx}" cy="256" r="188" fill="url(#glow-${i + 1})"/>${ring(r)}</svg>`).join('');
   return `<div class="intro">
   <div class="intro-bg"></div>
   <div class="intro-stage" aria-hidden="true">
